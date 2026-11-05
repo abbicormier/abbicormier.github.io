@@ -79,6 +79,10 @@ render = function() {
   _origRender();
   if (val('debugOverlay')) {
     const svg = document.querySelector('#svgPreview svg');
-    if (svg) addDebugOverlay(svg, getConfig());
+    if (!svg) return;
+    // A multi-panel graph gets one overlay per panel, in that panel's own coordinates
+    const panels = svg.querySelectorAll(':scope > svg');
+    const cfg = getConfig();
+    (panels.length ? [...panels] : [svg]).forEach(panel => addDebugOverlay(panel, cfg));
   }
 };

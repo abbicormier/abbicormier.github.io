@@ -28,6 +28,18 @@ function toggleVal(field) {
   return 'answer';
 }
 
+// Returns false if the toggle has no such option
+function setToggle(field, value) {
+  const btns = [...document.querySelectorAll('.toggle-btn[data-field]')].filter(b => b.dataset.field === field);
+  if (!btns.some(b => b.dataset.val === String(value))) return false;
+  btns.forEach(b => {
+    const on = b.dataset.val === String(value);
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+  return true;
+}
+
 // ---- Coordinate transforms ----
 function plotX(qVal, cfg) {
   const { qtyMin, qtyMax } = cfg;
@@ -372,7 +384,7 @@ function getConfig() {
     annotation: val('annotationText'),
   };
   // Budget constraint: override axis labels to show good names instead of price/quantity
-  if (c.type === 'budget') {
+  if (c.type === 'budget' && !GraphTypes.get('budget')) {
     const gx = val('budgetGoodX') || 'Good X';
     const gy = val('budgetGoodY') || 'Good Y';
     c.xAxisTitle = `Quantity of ${gx}`;
@@ -380,11 +392,30 @@ function getConfig() {
     c.yTickPrefix = ''; // no dollar sign on Y-axis for budget constraints
   }
   // Cost curves: override axis labels
-  if (c.type === 'cost-curves') {
+  if (c.type === 'cost-curves' && !GraphTypes.get('cost-curves')) {
     c.xAxisTitle = 'Quantity';
     c.yAxisTitle = 'Cost / Revenue ($)';
   }
+  c.xTitleOverride = val('xAxisTitleInput');
+  c.yTitleOverride = val('yAxisTitleInput');
+  c.yNoPrefix = val('yNoPrefix');
+  // Registered types apply these per panel in GraphTypes.build
+  if (!GraphTypes.get(c.type)) applyAxisOverrides(c);
   return c;
+}
+
+// The instructor's own axis titles beat whatever a graph type sets. Separating them with a
+// bar ("Hours | Wage") gives each panel its own; a blank keeps the type's title.
+function applyAxisOverrides(cfg, panelIndex = 0) {
+  const pick = text => {
+    const parts = String(text || '').split('|').map(part => part.trim());
+    return parts[Math.min(panelIndex, parts.length - 1)];
+  };
+  const x = pick(cfg.xTitleOverride), y = pick(cfg.yTitleOverride);
+  if (x) cfg.xAxisTitle = x;
+  if (y) cfg.yAxisTitle = y;
+  if (cfg.yNoPrefix) cfg.yTickPrefix = '';
+  return cfg;
 }
 
 // ---- SVG Builder ----
@@ -416,23 +447,12 @@ function buildSVG(cfg, forExport) {
   // Axes
   drawAxes(svg, cfg);
 
-  // Dispatch to graph-type renderer
-  const renderers = {
-    'supply-demand': renderBasicSD,
-    'shift': renderShift,
-    'tax': renderTax,
-    'subsidy': renderSubsidy,
-    'price-control': renderPriceControl,
-    'quota': renderQuota,
-    'externality': renderExternality,
-    'budget': renderBudget,
-    'trade': renderTrade,
-    'cost-curves': renderCostCurves,
-  };
-  const render = renderers[cfg.type] || renderBasicSD;
+  // Dispatch to graph-type renderer. legacy-types.js goes away once every original type is replaced.
+  const legacy = typeof LEGACY_TYPES === 'undefined' ? [] : LEGACY_TYPES;
+  const original = legacy.find(t => t.id === cfg.type) || legacy[0];
   resetEqLabels();
   resetInterceptLabels();
-  render(svg, cfg);
+  if (original) original.render(svg, cfg);
 
   // Annotation overlay — bottom-right inside the plot area
   if (cfg.annotation) {
@@ -615,7 +635,30 @@ function drawCurve(svg, line, cfg, color, label, dashed = false, thickness = 2.5
 // ---- Draw intercept labels on axes for a given (q, p) point ----
 // Draws small tick marks and value labels on X and Y axes where dashed lines meet them
 let _interceptLabels = []; // track to avoid overlaps
-function resetInterceptLabels() { _interceptLabels = []; }
+let _axisSlots = [];
+let _stackAxisLabels = false;
+// Registered types pass true so labels at nearby values stack. The original types keep their exact layout.
+function resetInterceptLabels(stack = false) { _interceptLabels = []; _axisSlots = []; _stackAxisLabels = stack; }
+
+// Where the next label on an axis goes so it clears the ones already there: an X label drops
+// to a lower row and returns that row; a Y label slides up or down and returns its new height.
+// Returns null when the same text is already at that spot, so there's nothing to add.
+function axisLabelSlot(axis, pos, width, text) {
+  const taken = _axisSlots.filter(s => s.axis === axis);
+  if (text !== undefined && taken.some(s => s.text === text && Math.abs(s.start - pos) < 1)) return null;
+  if (axis === 'x') {
+    let row = 0;
+    while (taken.some(s => s.row === row && Math.abs(s.pos - pos) < (s.width + width) / 2 + 3)) row++;
+    _axisSlots.push({ axis, pos, start: pos, width, row, text });
+    return row;
+  }
+  const gap = 14;
+  const free = y => !taken.some(s => Math.abs(s.pos - y) < gap);
+  let y = pos;
+  for (let k = 1; !free(y) && k < 12; k++) y = pos + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * gap;
+  _axisSlots.push({ axis, pos: y, start: pos, width, text });
+  return y;
+}
 
 function drawInterceptLabels(svg, q, p, cfg, opts = {}) {
   if (!cfg.showInterceptLabels || cfg.symbolic) return;
@@ -645,8 +688,9 @@ function drawInterceptLabels(svg, q, p, cfg, opts = {}) {
     el('line', { x1: px, y1: y0, x2: px, y2: y0 + 5, stroke: color, 'stroke-width': 1.5 }, svg);
     const qLabel = Math.abs(q - Math.round(q)) < 0.01 ? String(Math.round(q)) : q.toFixed(1);
     const tw = qLabel.length * charW;
-    el('rect', { x: px - tw / 2 - padX, y: y0 + 20 - fontSize + padY, width: tw + padX * 2, height: fontSize * 1.25 + padY * 2, fill: 'white', rx: 2 }, svg);
-    el('text', { x: px, y: y0 + 20, 'text-anchor': 'middle', 'font-size': fontSize, 'font-weight': 'bold', fill: color }, svg).textContent = qLabel;
+    const ty = y0 + 20 + (_stackAxisLabels ? axisLabelSlot('x', px, tw) * 14 : 0);
+    el('rect', { x: px - tw / 2 - padX, y: ty - fontSize + padY, width: tw + padX * 2, height: fontSize * 1.25 + padY * 2, fill: 'white', rx: 2 }, svg);
+    el('text', { x: px, y: ty, 'text-anchor': 'middle', 'font-size': fontSize, 'font-weight': 'bold', fill: color }, svg).textContent = qLabel;
     _interceptLabels.push({ axis: 'x', val: q });
   }
 
@@ -657,8 +701,9 @@ function drawInterceptLabels(svg, q, p, cfg, opts = {}) {
     el('line', { x1: x0 - 5, y1: py, x2: x0, y2: py, stroke: color, 'stroke-width': 1.5 }, svg);
     const pLabel = Math.abs(p - Math.round(p)) < 0.01 ? yTickPrefix + Math.round(p) : yTickPrefix + p.toFixed(2);
     const tw = pLabel.length * charW;
-    el('rect', { x: x0 - 10 - tw - padX, y: py + 4 - fontSize + padY, width: tw + padX * 2, height: fontSize * 1.25 + padY * 2, fill: 'white', rx: 2 }, svg);
-    el('text', { x: x0 - 10, y: py + 4, 'text-anchor': 'end', 'font-size': fontSize, 'font-weight': 'bold', fill: color }, svg).textContent = pLabel;
+    const ty = (_stackAxisLabels ? axisLabelSlot('y', py, tw) : py) + 4;
+    el('rect', { x: x0 - 10 - tw - padX, y: ty - fontSize + padY, width: tw + padX * 2, height: fontSize * 1.25 + padY * 2, fill: 'white', rx: 2 }, svg);
+    el('text', { x: x0 - 10, y: ty, 'text-anchor': 'end', 'font-size': fontSize, 'font-weight': 'bold', fill: color }, svg).textContent = pLabel;
     _interceptLabels.push({ axis: 'y', val: p });
   }
 }

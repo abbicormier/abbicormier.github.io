@@ -13,7 +13,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Economics Graph Generator</title>
-<script src="https://cdn.tailwindcss.com"></script>
+<meta name="description" content="Make lecture and exam graphs for principles of microeconomics, then export them or share a link.">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
   :root {
@@ -28,240 +28,232 @@
     --marker-color: #222;
     --annotation-color: #555;
   }
-  body { font-family: 'Segoe UI', Arial, sans-serif; background: #f3f4f6; }
-  .graph-type-btn { transition: all 0.15s; }
+
+  /* ---- Base ---- */
+  *, ::before, ::after { box-sizing: border-box; border-width: 0; border-style: solid; border-color: #e5e7eb; }
+  html { line-height: 1.5; -webkit-text-size-adjust: 100%; font-family: ui-sans-serif, system-ui, sans-serif; }
+  body { margin: 0; line-height: inherit; font-family: 'Segoe UI', Arial, sans-serif; background: #f3f4f6; }
+  h1, h2, h3, p { margin: 0; font-size: inherit; font-weight: inherit; }
+  a { color: inherit; text-decoration: inherit; }
+  button, input, select { margin: 0; padding: 0; font: inherit; color: inherit; }
+  button { background: transparent; cursor: pointer; }
+  input::placeholder { color: #9ca3af; opacity: 1; }
+  svg { display: block; vertical-align: middle; }
+  [hidden] { display: none !important; }
+  :where(a, button, input, select):focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+
+  /* ---- Utilities ---- */
+  .hidden { display: none; }
+  .min-h-screen { min-height: 100vh; }
+  .max-w-7xl { max-width: 80rem; }
+  .mx-auto { margin-left: auto; margin-right: auto; }
+  .px-4 { padding-left: 1rem; padding-right: 1rem; }
+  .py-6 { padding-top: 1.5rem; padding-bottom: 1.5rem; }
+  .p-4 { padding: 1rem; }
+  .pt-1 { padding-top: 0.25rem; }
+  .mb-6 { margin-bottom: 1.5rem; }
+  .mt-1 { margin-top: 0.25rem; }
+  .mt-2 { margin-top: 0.5rem; }
+  .mt-3 { margin-top: 0.75rem; }
+  .flex { display: flex; }
+  .flex-wrap { flex-wrap: wrap; }
+  .items-center { align-items: center; }
+  .gap-2 { gap: 0.5rem; }
+  .gap-6 { gap: 1.5rem; }
+  .grid { display: grid; }
+  .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+  .space-y-1 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.25rem; }
+  .space-y-3 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.75rem; }
+  .sticky { position: sticky; }
+  .top-6 { top: 1.5rem; }
+  .rounded-xl { border-radius: 0.75rem; }
+  .shadow-sm { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); }
+  .bg-white { background-color: #fff; }
+  .bg-blue-600 { background-color: #2563eb; }
+  .bg-green-600 { background-color: #16a34a; }
+  .bg-orange-600 { background-color: #ea580c; }
+  .bg-red-600 { background-color: #dc2626; }
+  .bg-orange-100 { background-color: #ffedd5; }
+  .bg-purple-600 { background-color: #9333ea; }
+  .bg-purple-700 { background-color: #7e22ce; }
+  .bg-teal-600 { background-color: #0d9488; }
+  .bg-gray-200 { background-color: #e5e7eb; }
+  .bg-gray-500 { background-color: #6b7280; }
+  .bg-gray-600 { background-color: #4b5563; }
+  .bg-gray-700 { background-color: #374151; }
+  .text-white { color: #fff; }
+  .text-gray-500 { color: #6b7280; }
+  .text-gray-600 { color: #4b5563; }
+  .text-gray-800 { color: #1f2937; }
+  .text-orange-900 { color: #7c2d12; }
+  .text-xs { font-size: 0.75rem; line-height: 1rem; }
+  .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+  .text-2xl { font-size: 1.5rem; line-height: 2rem; }
+  .font-bold { font-weight: 700; }
+  .nowrap { white-space: nowrap; }
+  @media (min-width: 1024px) {
+    .lg\:grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .lg\:col-span-2 { grid-column: span 2 / span 2; }
+    .lg\:col-span-3 { grid-column: span 3 / span 3; }
+  }
+
+  /* ---- Page header ---- */
+  .page-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+  .back-link { flex: none; padding: 0.125rem 0.25rem; font-size: 0.875rem; line-height: 1.25rem; color: #2563eb; }
+  .back-link:hover { text-decoration: underline; }
+  .skip-link { position: absolute; left: 1rem; top: -4rem; z-index: 10; padding: 0.5rem 0.75rem; border-radius: 0.5rem; background: #fff; font-size: 0.875rem; font-weight: 600; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+  .skip-link:focus { top: 0.5rem; }
+
+  /* ---- Type picker ---- */
+  #graph-type-buttons { padding: 0.75rem 1rem; border-radius: 0.75rem; background: #fff; box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); }
+  .chapter-rail { display: flex; flex-wrap: wrap; gap: 0.25rem 0.375rem; }
+  .chapter-tab { padding: 0.25rem 0.625rem; border: 1px solid transparent; border-radius: 0.5rem; font-size: 0.8125rem; line-height: 1.25rem; font-weight: 600; color: #374151; white-space: nowrap; transition: all 0.15s; }
+  .chapter-tab small { margin-left: 0.25rem; font-size: 0.75rem; font-weight: 400; color: #6b7280; }
+  .chapter-tab:hover { background: #f3f4f6; }
+  .chapter-tab[aria-selected="true"] { background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
+  .chapter-tab[aria-selected="true"] small { color: #1d4ed8; }
+  .chapter-tab.has-current::after { content: ''; display: inline-block; width: 6px; height: 6px; margin-left: 0.375rem; border-radius: 50%; background: #2563eb; vertical-align: 1px; }
+  .chapter-panel { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.625rem; padding-top: 0.625rem; border-top: 1px solid #e5e7eb; }
+  .graph-type-btn { padding: 0.5rem 0.75rem; border: 1px solid #e5e7eb; border-radius: 0.5rem; font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; transition: all 0.15s; }
   .graph-type-btn.active { background: #2563eb; color: white; box-shadow: 0 2px 8px rgba(37,99,235,0.3); }
   .graph-type-btn:not(.active):hover { background: #e5e7eb; }
-  .form-group label { display: block; font-weight: 600; margin-bottom: 2px; font-size: 0.85rem; color: #374151; }
+
+  /* ---- Form ---- */
+  .form-group label, .form-group .field-label { display: block; font-weight: 600; margin-bottom: 2px; font-size: 0.85rem; color: #374151; }
   .form-group input, .form-group select { width: 100%; padding: 6px 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.9rem; }
+  .form-group select { background-color: #fff; }
   .form-group input:focus, .form-group select:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37,99,235,0.15); }
   .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .export-btn { padding: 8px 18px; border-radius: 8px; font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: all 0.15s; }
-  .export-btn:hover { transform: translateY(-1px); box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
-  #preview-container { background: white; border-radius: 12px; box-shadow: 0 1px 6px rgba(0,0,0,0.08); overflow: hidden; }
+  .field-hint { margin: 4px 0 6px; font-size: 0.8rem; color: #6b7280; }
   .section-header { font-size: 0.8rem; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: 0.05em; margin: 12px 0 6px; }
-  .toggle-group { display: flex; gap: 4px; }
+  .toggle-group { display: flex; flex-wrap: wrap; gap: 4px; }
   .toggle-btn { padding: 4px 12px; border-radius: 6px; font-size: 0.82rem; cursor: pointer; border: 1px solid #d1d5db; background: white; }
   .toggle-btn.active { background: #2563eb; color: white; border-color: #2563eb; }
   .checkbox-row { display: flex; align-items: center; gap: 6px; font-size: 0.88rem; }
-  .checkbox-row input[type="checkbox"] { width: auto; }
+  .checkbox-row input[type="checkbox"] { width: auto; flex: none; }
   .bundle-row { display: grid; grid-template-columns: auto 1fr 1fr auto; gap: 6px; align-items: center; font-size: 0.85rem; }
-  .bundle-row input { padding: 4px 8px; }
+  .bundle-row input:not([type="checkbox"]) { width: 100%; min-width: 0; padding: 4px 8px; border: 1px solid #d1d5db; border-radius: 6px; }
   .bundle-row label { font-weight: 600; min-width: 18px; }
+
+  /* ---- Export and sharing ---- */
+  .export-btn { padding: 8px 18px; border-radius: 8px; font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: all 0.15s; }
+  .export-btn:not([class*="bg-"]) { background-color: #4b5563; color: #fff; }
+  .export-btn:hover { transform: translateY(-1px); box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+  .export-btn.quiet { border: 1px solid #d1d5db; background-color: #fff; color: #374151; }
+
+  /* ---- Preview ---- */
+  #preview-container { background: white; border-radius: 12px; box-shadow: 0 1px 6px rgba(0,0,0,0.08); overflow: hidden; }
+  #svgPreview:focus { outline: none; }
+  #svgPreview.stale { opacity: 0.45; }
+  #jump-to-graph { display: none; }
+
+  /* Several panels side by side need the whole page width to be readable */
+  @media (min-width: 1024px) {
+    #main-layout.layout-wide { grid-template-columns: minmax(0, 1fr); }
+    #main-layout.layout-wide #preview-column { grid-column: auto; order: -1; position: sticky; top: 0; z-index: 2; }
+    #main-layout.layout-wide #preview-container { position: static; }
+    #main-layout.layout-wide #svgPreview svg { max-height: 60vh; }
+    #main-layout.layout-wide.layout-tall #preview-column { position: static; }
+    #main-layout.layout-wide.layout-tall #svgPreview svg { max-height: none; }
+    #main-layout.layout-wide #form-column { grid-column: auto; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+    #main-layout.layout-wide #form-column > * { margin-top: 0; }
+    #main-layout.layout-wide #form-card { column-count: 2; column-gap: 1.5rem; }
+    #main-layout.layout-wide #form-card .form-group,
+    #main-layout.layout-wide #form-card .form-row,
+    #main-layout.layout-wide #form-card .checkbox-row,
+    #main-layout.layout-wide #form-card .bundle-row { break-inside: avoid; }
+  }
+
+  /* Below the two-column layout the graph comes first, and a button brings it back */
+  @media (max-width: 1023px) {
+    #preview-column { order: -1; }
+    #preview-container { position: static; }
+    #jump-to-graph.show { display: block; position: fixed; right: 1rem; bottom: 1rem; z-index: 5; padding: 0.625rem 1rem; border-radius: 999px; background: #2563eb; color: #fff; font-size: 0.875rem; font-weight: 600; box-shadow: 0 2px 10px rgba(0,0,0,0.3); }
+  }
+
+  /* Phones: thumb-sized targets, a scrolling chapter rail, and inputs that don't zoom the page */
+  @media (max-width: 640px) {
+    .text-2xl { font-size: 1.25rem; line-height: 1.75rem; }
+    .chapter-rail { flex-wrap: nowrap; overflow-x: auto; margin: 0 -0.5rem; padding: 0 0.5rem 0.25rem; }
+    .chapter-tab { flex: none; min-height: 40px; }
+    .graph-type-btn, .toggle-btn, .export-btn { min-height: 40px; }
+    .form-group input, .form-group select, .bundle-row input:not([type="checkbox"]) { min-height: 40px; font-size: 16px; }
+    .checkbox-row { min-height: 32px; }
+    .checkbox-row input[type="checkbox"], .bundle-row input[type="checkbox"] { width: 20px; height: 20px; }
+  }
 </style>
 </head>
 <body class="min-h-screen">
 
+<button type="button" class="skip-link" id="skip-to-export">Skip to export and sharing</button>
 <div class="max-w-7xl mx-auto px-4 py-6">
   <!-- Header -->
-  <div class="mb-6">
-    <h1 class="text-2xl font-bold text-gray-800">Economics Graph Generator</h1>
-    <p class="text-gray-500 text-sm mt-1">Create exam-ready economics graphs. Pick a type, adjust parameters, export.</p>
-  </div>
+  <header class="page-header mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-800">Economics Graph Generator</h1>
+      <p class="text-gray-500 text-sm mt-1">Create exam-ready economics graphs. Pick a type, adjust parameters, export.</p>
+    </div>
+    <a class="back-link" href="/teaching/">&larr; Teaching</a>
+  </header>
 
-  <!-- Graph Type Selector (registered types add their buttons here) -->
-  <div id="graph-type-buttons" class="flex flex-wrap gap-2 mb-6">
-    <button class="graph-type-btn active px-3 py-2 rounded-lg text-sm font-semibold border border-gray-200" data-type="supply-demand">Supply &amp; Demand</button>
-    <button class="graph-type-btn px-3 py-2 rounded-lg text-sm font-semibold border border-gray-200" data-type="shift">Curve Shift</button>
-    <button class="graph-type-btn px-3 py-2 rounded-lg text-sm font-semibold border border-gray-200" data-type="tax">Tax</button>
-    <button class="graph-type-btn px-3 py-2 rounded-lg text-sm font-semibold border border-gray-200" data-type="subsidy">Subsidy</button>
-    <button class="graph-type-btn px-3 py-2 rounded-lg text-sm font-semibold border border-gray-200" data-type="price-control">Price Controls</button>
-    <button class="graph-type-btn px-3 py-2 rounded-lg text-sm font-semibold border border-gray-200" data-type="quota">Quota</button>
-    <button class="graph-type-btn px-3 py-2 rounded-lg text-sm font-semibold border border-gray-200" data-type="externality">Externalities</button>
-    <button class="graph-type-btn px-3 py-2 rounded-lg text-sm font-semibold border border-gray-200" data-type="budget">Budget Constraint</button>
-    <button class="graph-type-btn px-3 py-2 rounded-lg text-sm font-semibold border border-gray-200" data-type="trade">Int'l Trade</button>
-    <button class="graph-type-btn px-3 py-2 rounded-lg text-sm font-semibold border border-gray-200" data-type="cost-curves">Cost Curves</button>
-  </div>
+  <!-- Graph type picker, grouped by course chapter. ui.js fills it in. -->
+  <nav id="graph-type-buttons" class="mb-6" aria-label="Graph type"></nav>
 
   <!-- Main Layout -->
-  <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+  <main id="main-layout" class="grid grid-cols-1 lg:grid-cols-5 gap-6">
     <!-- Left: Form Panel -->
-    <div class="lg:col-span-2 space-y-3">
-      <div class="bg-white rounded-xl shadow-sm p-4 space-y-3">
-
-        <!-- Axis Settings -->
-        <div class="section-header">Axes &amp; Labels</div>
-        <div id="sd-labels">
-        <div class="form-group">
-          <label>Good Name</label>
-          <input type="text" id="goodName" value="organic honey" placeholder="e.g. widgets">
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label>Quantity Unit</label>
-            <input type="text" id="qtyUnit" value="in thousands" placeholder="e.g. in thousands">
-          </div>
-          <div class="form-group">
-            <label>Price Prefix</label>
-            <input type="text" id="pricePrefix" value="$" placeholder="$">
-          </div>
-        </div>
-        </div>
-        <div class="checkbox-row" style="margin-bottom:6px;">
-          <input type="checkbox" id="autoRange" checked>
-          <label for="autoRange" style="font-weight:600; font-size:0.85rem;">Auto-fit axes to data</label>
-        </div>
-        <div id="manualRangeFields">
-          <div class="form-row">
-            <div class="form-group">
-              <label id="lbl-qtyMin">Qty Min</label>
-              <input type="number" id="qtyMin" value="0">
-            </div>
-            <div class="form-group">
-              <label id="lbl-qtyMax">Qty Max</label>
-              <input type="number" id="qtyMax" value="350">
-            </div>
-          </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label id="lbl-qtyStep">Qty Tick Step</label>
-              <input type="number" id="qtyStep" value="50">
-            </div>
-            <div class="form-group">
-              <label id="lbl-priceStep">Price Tick Step</label>
-              <input type="number" id="priceStep" value="2">
-            </div>
-          </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label id="lbl-priceMin">Price Min</label>
-              <input type="number" id="priceMin" value="0">
-            </div>
-            <div class="form-group">
-              <label id="lbl-priceMax">Price Max</label>
-              <input type="number" id="priceMax" value="14">
-            </div>
-          </div>
-        </div>
-
-        <!-- Supply & Demand inputs (hidden for cost-curves and budget) -->
-        <div id="sd-inputs">
-        <!-- Supply Curve -->
-        <div class="section-header">Supply Curve (S0)</div>
-        <div class="form-row">
-          <div class="form-group">
-            <label>Point 1: Qty</label>
-            <input type="number" id="s0_q1" value="50">
-          </div>
-          <div class="form-group">
-            <label>Point 1: Price</label>
-            <input type="number" id="s0_p1" value="2" step="0.5">
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label>Point 2: Qty</label>
-            <input type="number" id="s0_q2" value="300">
-          </div>
-          <div class="form-group">
-            <label>Point 2: Price</label>
-            <input type="number" id="s0_p2" value="12" step="0.5">
-          </div>
-        </div>
-        <div class="form-group">
-          <label>Label</label>
-          <input type="text" id="s0_label" value="S0">
-        </div>
-
-        <!-- Demand Curve -->
-        <div class="section-header">Demand Curve (D0)</div>
-        <div class="form-row">
-          <div class="form-group">
-            <label>Point 1: Qty</label>
-            <input type="number" id="d0_q1" value="50">
-          </div>
-          <div class="form-group">
-            <label>Point 1: Price</label>
-            <input type="number" id="d0_p1" value="12" step="0.5">
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label>Point 2: Qty</label>
-            <input type="number" id="d0_q2" value="300">
-          </div>
-          <div class="form-group">
-            <label>Point 2: Price</label>
-            <input type="number" id="d0_p2" value="2" step="0.5">
-          </div>
-        </div>
-        <div class="form-group">
-          <label>Label</label>
-          <input type="text" id="d0_label" value="D0">
-        </div>
-
-        <!-- Equilibrium -->
-        <div class="section-header">Equilibrium</div>
-        <div class="form-row">
-          <div class="form-group">
-            <label>Eq. Label</label>
-            <input type="text" id="eqLabel" value="A">
-          </div>
-          <div class="form-group">
-            <label style="color:#999">Auto-calculated</label>
-            <div id="eqDisplay" class="text-sm text-gray-600 pt-1">—</div>
-          </div>
-        </div>
-        <div class="checkbox-row">
-          <input type="checkbox" id="showDashedLines" checked>
-          <label for="showDashedLines">Show dashed lines to axes</label>
-        </div>
-        <div class="checkbox-row">
-          <input type="checkbox" id="showInterceptLabels" checked>
-          <label for="showInterceptLabels">Label values at axis intercepts</label>
-        </div>
-
-        </div><!-- end sd-inputs -->
+    <div id="form-column" class="lg:col-span-2 space-y-3">
+      <div id="form-card" class="bg-white rounded-xl shadow-sm p-4 space-y-3">
 
         <!-- ===== TYPE-SPECIFIC SECTIONS ===== -->
 
         <!-- Shift options -->
         <div id="section-shift" class="hidden">
-          <div class="section-header">Curve Shift</div>
+          <h2 class="section-header">Curve Shift</h2>
           <div class="form-group">
-            <label>Which curve shifts?</label>
+            <label for="shiftCurve">Which curve shifts?</label>
             <select id="shiftCurve">
               <option value="supply">Supply</option>
               <option value="demand">Demand</option>
             </select>
           </div>
           <div class="form-group">
-            <label>Shift direction</label>
+            <label for="shiftDir">Shift direction</label>
             <select id="shiftDir">
               <option value="right">Right (increase)</option>
               <option value="left">Left (decrease)</option>
             </select>
           </div>
           <div class="form-group">
-            <label>Shift amount (quantity units)</label>
+            <label for="shiftAmt">Shift amount (quantity units)</label>
             <input type="number" id="shiftAmt" value="75">
           </div>
           <div class="form-group">
-            <label>New curve label</label>
+            <label for="shiftLabel">New curve label</label>
             <input type="text" id="shiftLabel" value="S1">
           </div>
           <div class="form-group">
-            <label>New equilibrium label</label>
+            <label for="shiftEqLabel">New equilibrium label</label>
             <input type="text" id="shiftEqLabel" value="B">
           </div>
           <div class="form-group">
-            <label>Mode</label>
-            <div class="toggle-group">
-              <button class="toggle-btn active" data-field="shiftMode" data-val="answer">Answer Key</button>
-              <button class="toggle-btn" data-field="shiftMode" data-val="question">Question (blank)</button>
+            <span class="field-label">Mode</span>
+            <div class="toggle-group" role="group" aria-label="Mode">
+              <button type="button" class="toggle-btn active" aria-pressed="true" data-field="shiftMode" data-val="answer">Answer Key</button>
+              <button type="button" class="toggle-btn" aria-pressed="false" data-field="shiftMode" data-val="question">Question (blank)</button>
             </div>
           </div>
         </div>
 
         <!-- Tax options -->
         <div id="section-tax" class="hidden">
-          <div class="section-header">Tax</div>
+          <h2 class="section-header">Tax</h2>
           <div class="form-group">
-            <label>Tax amount (per unit)</label>
+            <label for="taxAmt">Tax amount (per unit)</label>
             <input type="number" id="taxAmt" value="2" step="0.1">
           </div>
           <div class="form-group">
-            <label>Tax on</label>
+            <label for="taxOn">Tax on</label>
             <select id="taxOn">
               <option value="sellers">Sellers (shifts supply up)</option>
               <option value="buyers">Buyers (shifts demand down)</option>
@@ -276,19 +268,19 @@
             <label for="showTaxWedge">Show tax wedge bracket</label>
           </div>
           <div class="form-group">
-            <label>Mode</label>
-            <div class="toggle-group">
-              <button class="toggle-btn active" data-field="taxMode" data-val="answer">Answer Key</button>
-              <button class="toggle-btn" data-field="taxMode" data-val="question">Question (blank)</button>
+            <span class="field-label">Mode</span>
+            <div class="toggle-group" role="group" aria-label="Mode">
+              <button type="button" class="toggle-btn active" aria-pressed="true" data-field="taxMode" data-val="answer">Answer Key</button>
+              <button type="button" class="toggle-btn" aria-pressed="false" data-field="taxMode" data-val="question">Question (blank)</button>
             </div>
           </div>
         </div>
 
         <!-- Subsidy options -->
         <div id="section-subsidy" class="hidden">
-          <div class="section-header">Subsidy</div>
+          <h2 class="section-header">Subsidy</h2>
           <div class="form-group">
-            <label>Subsidy amount (per unit)</label>
+            <label for="subsidyAmt">Subsidy amount (per unit)</label>
             <input type="number" id="subsidyAmt" value="2" step="0.1">
           </div>
           <div class="checkbox-row">
@@ -296,33 +288,33 @@
             <label for="showSubsidyLabels">Show buyer/seller price labels</label>
           </div>
           <div class="form-group">
-            <label>Mode</label>
-            <div class="toggle-group">
-              <button class="toggle-btn active" data-field="subsidyMode" data-val="answer">Answer Key</button>
-              <button class="toggle-btn" data-field="subsidyMode" data-val="question">Question (blank)</button>
+            <span class="field-label">Mode</span>
+            <div class="toggle-group" role="group" aria-label="Mode">
+              <button type="button" class="toggle-btn active" aria-pressed="true" data-field="subsidyMode" data-val="answer">Answer Key</button>
+              <button type="button" class="toggle-btn" aria-pressed="false" data-field="subsidyMode" data-val="question">Question (blank)</button>
             </div>
           </div>
         </div>
 
         <!-- Price Control options -->
         <div id="section-price-control" class="hidden">
-          <div class="section-header">Price Control</div>
+          <h2 class="section-header">Price Control</h2>
           <div class="form-group">
-            <label>Mode</label>
-            <div class="toggle-group">
-              <button class="toggle-btn active" data-field="priceControlMode" data-val="answer">Answer Key</button>
-              <button class="toggle-btn" data-field="priceControlMode" data-val="question">Question (blank)</button>
+            <span class="field-label">Mode</span>
+            <div class="toggle-group" role="group" aria-label="Mode">
+              <button type="button" class="toggle-btn active" aria-pressed="true" data-field="priceControlMode" data-val="answer">Answer Key</button>
+              <button type="button" class="toggle-btn" aria-pressed="false" data-field="priceControlMode" data-val="question">Question (blank)</button>
             </div>
           </div>
           <div class="form-group">
-            <label>Type</label>
+            <label for="controlType">Type</label>
             <select id="controlType">
               <option value="floor">Price Floor</option>
               <option value="ceiling">Price Ceiling</option>
             </select>
           </div>
           <div class="form-group">
-            <label>Control Price</label>
+            <label for="controlPrice">Control Price</label>
             <input type="number" id="controlPrice" value="9" step="0.5">
           </div>
           <div class="checkbox-row">
@@ -333,36 +325,36 @@
 
         <!-- Quota options -->
         <div id="section-quota" class="hidden">
-          <div class="section-header">Quota</div>
+          <h2 class="section-header">Quota</h2>
           <div class="form-group">
-            <label>Mode</label>
-            <div class="toggle-group">
-              <button class="toggle-btn active" data-field="quotaMode" data-val="answer">Answer Key</button>
-              <button class="toggle-btn" data-field="quotaMode" data-val="question">Question (blank)</button>
+            <span class="field-label">Mode</span>
+            <div class="toggle-group" role="group" aria-label="Mode">
+              <button type="button" class="toggle-btn active" aria-pressed="true" data-field="quotaMode" data-val="answer">Answer Key</button>
+              <button type="button" class="toggle-btn" aria-pressed="false" data-field="quotaMode" data-val="question">Question (blank)</button>
             </div>
           </div>
           <div class="form-group">
-            <label>Quota quantity</label>
+            <label for="quotaQty">Quota quantity</label>
             <input type="number" id="quotaQty" value="120">
           </div>
           <div class="form-group">
-            <label>Quota label</label>
+            <label for="quotaLabel">Quota label</label>
             <input type="text" id="quotaLabel" value="Quota">
           </div>
         </div>
 
         <!-- Externality options -->
         <div id="section-externality" class="hidden">
-          <div class="section-header">Externality</div>
+          <h2 class="section-header">Externality</h2>
           <div class="form-group">
-            <label>Mode</label>
-            <div class="toggle-group">
-              <button class="toggle-btn active" data-field="extMode" data-val="answer">Answer Key</button>
-              <button class="toggle-btn" data-field="extMode" data-val="question">Question (blank)</button>
+            <span class="field-label">Mode</span>
+            <div class="toggle-group" role="group" aria-label="Mode">
+              <button type="button" class="toggle-btn active" aria-pressed="true" data-field="extMode" data-val="answer">Answer Key</button>
+              <button type="button" class="toggle-btn" aria-pressed="false" data-field="extMode" data-val="question">Question (blank)</button>
             </div>
           </div>
           <div class="form-group">
-            <label>Type</label>
+            <label for="extType">Type</label>
             <select id="extType">
               <option value="neg-prod">Negative, Production-side</option>
               <option value="neg-cons">Negative, Consumption-side</option>
@@ -371,7 +363,7 @@
             </select>
           </div>
           <div class="form-group">
-            <label>External cost/benefit (per unit, in price units)</label>
+            <label for="extAmt">External cost/benefit (per unit, in price units)</label>
             <input type="number" id="extAmt" value="3" step="0.5">
           </div>
           <div class="checkbox-row">
@@ -386,29 +378,29 @@
 
         <!-- Budget Constraint options -->
         <div id="section-budget" class="hidden">
-          <div class="section-header">Budget Constraint</div>
+          <h2 class="section-header">Budget Constraint</h2>
           <div class="form-row">
             <div class="form-group">
-              <label>Good X name</label>
+              <label for="budgetGoodX">Good X name</label>
               <input type="text" id="budgetGoodX" value="yogurt">
             </div>
             <div class="form-group">
-              <label>Good Y name</label>
+              <label for="budgetGoodY">Good Y name</label>
               <input type="text" id="budgetGoodY" value="cereal">
             </div>
           </div>
           <div class="form-row">
             <div class="form-group">
-              <label>Price of X</label>
+              <label for="budgetPx">Price of X</label>
               <input type="number" id="budgetPx" value="4" step="0.5">
             </div>
             <div class="form-group">
-              <label>Price of Y</label>
+              <label for="budgetPy">Price of Y</label>
               <input type="number" id="budgetPy" value="3.20" step="0.1">
             </div>
           </div>
           <div class="form-group">
-            <label>Income</label>
+            <label for="budgetIncome">Income</label>
             <input type="number" id="budgetIncome" value="32">
           </div>
           <div class="checkbox-row">
@@ -418,27 +410,27 @@
           <div id="budget-second" class="hidden">
             <div class="form-row">
               <div class="form-group">
-                <label>New Price of X</label>
+                <label for="budgetPx2">New Price of X</label>
                 <input type="number" id="budgetPx2" value="4" step="0.5">
               </div>
               <div class="form-group">
-                <label>New Price of Y</label>
+                <label for="budgetPy2">New Price of Y</label>
                 <input type="number" id="budgetPy2" value="8" step="0.5">
               </div>
             </div>
             <div class="form-group">
-              <label>New Income (leave same if unchanged)</label>
+              <label for="budgetIncome2">New Income (leave same if unchanged)</label>
               <input type="number" id="budgetIncome2" value="32">
             </div>
           </div>
-          <div class="section-header">Bundles (optional)</div>
+          <h2 class="section-header">Bundles (optional)</h2>
           <div id="bundleList" class="space-y-1">
-            <div class="bundle-row"><label>A</label><input type="number" id="bA_x" placeholder="X" value="4" step="0.5"><input type="number" id="bA_y" placeholder="Y" value="5" step="0.5"><input type="checkbox" id="bA_on" checked></div>
-            <div class="bundle-row"><label>B</label><input type="number" id="bB_x" placeholder="X" value="6" step="0.5"><input type="number" id="bB_y" placeholder="Y" value="2" step="0.5"><input type="checkbox" id="bB_on" checked></div>
-            <div class="bundle-row"><label>C</label><input type="number" id="bC_x" placeholder="X" value="2" step="0.5"><input type="number" id="bC_y" placeholder="Y" value="6" step="0.5"><input type="checkbox" id="bC_on" checked></div>
-            <div class="bundle-row"><label>D</label><input type="number" id="bD_x" placeholder="X" step="0.5"><input type="number" id="bD_y" placeholder="Y" step="0.5"><input type="checkbox" id="bD_on"></div>
-            <div class="bundle-row"><label>E</label><input type="number" id="bE_x" placeholder="X" step="0.5"><input type="number" id="bE_y" placeholder="Y" step="0.5"><input type="checkbox" id="bE_on"></div>
-            <div class="bundle-row"><label>F</label><input type="number" id="bF_x" placeholder="X" step="0.5"><input type="number" id="bF_y" placeholder="Y" step="0.5"><input type="checkbox" id="bF_on"></div>
+            <div class="bundle-row"><label for="bA_x">A</label><input type="number" id="bA_x" placeholder="X" value="4" step="0.5"><input type="number" id="bA_y" aria-label="Bundle A, good Y" placeholder="Y" value="5" step="0.5"><input type="checkbox" id="bA_on" aria-label="Show bundle A" checked></div>
+            <div class="bundle-row"><label for="bB_x">B</label><input type="number" id="bB_x" placeholder="X" value="6" step="0.5"><input type="number" id="bB_y" aria-label="Bundle B, good Y" placeholder="Y" value="2" step="0.5"><input type="checkbox" id="bB_on" aria-label="Show bundle B" checked></div>
+            <div class="bundle-row"><label for="bC_x">C</label><input type="number" id="bC_x" placeholder="X" value="2" step="0.5"><input type="number" id="bC_y" aria-label="Bundle C, good Y" placeholder="Y" value="6" step="0.5"><input type="checkbox" id="bC_on" aria-label="Show bundle C" checked></div>
+            <div class="bundle-row"><label for="bD_x">D</label><input type="number" id="bD_x" placeholder="X" step="0.5"><input type="number" id="bD_y" aria-label="Bundle D, good Y" placeholder="Y" step="0.5"><input type="checkbox" id="bD_on" aria-label="Show bundle D"></div>
+            <div class="bundle-row"><label for="bE_x">E</label><input type="number" id="bE_x" placeholder="X" step="0.5"><input type="number" id="bE_y" aria-label="Bundle E, good Y" placeholder="Y" step="0.5"><input type="checkbox" id="bE_on" aria-label="Show bundle E"></div>
+            <div class="bundle-row"><label for="bF_x">F</label><input type="number" id="bF_x" placeholder="X" step="0.5"><input type="number" id="bF_y" aria-label="Bundle F, good Y" placeholder="Y" step="0.5"><input type="checkbox" id="bF_on" aria-label="Show bundle F"></div>
           </div>
           <div class="checkbox-row mt-2">
             <input type="checkbox" id="budgetShowInfo" checked>
@@ -451,29 +443,29 @@
           <div id="budget-tangent" class="hidden">
             <div class="form-row">
               <div class="form-group">
-                <label>Tangent X</label>
+                <label for="budgetTangentX">Tangent X</label>
                 <input type="number" id="budgetTangentX" value="4" step="0.5">
               </div>
               <div class="form-group">
-                <label>Tangent Y</label>
+                <label for="budgetTangentY">Tangent Y</label>
                 <input type="number" id="budgetTangentY" value="5" step="0.5">
               </div>
             </div>
           </div>
-          <div class="section-header">Point Placement</div>
+          <h2 class="section-header">Point Placement</h2>
           <div class="form-row">
             <div class="form-group">
-              <label>Points above line</label>
+              <label for="budgetPtsAbove">Points above line</label>
               <input type="number" id="budgetPtsAbove" value="0" min="0" max="5" step="1">
             </div>
             <div class="form-group">
-              <label>Points below line</label>
+              <label for="budgetPtsBelow">Points below line</label>
               <input type="number" id="budgetPtsBelow" value="0" min="0" max="5" step="1">
             </div>
           </div>
           <div class="form-row">
             <div class="form-group">
-              <label>Points on line</label>
+              <label for="budgetPtsOn">Points on line</label>
               <input type="number" id="budgetPtsOn" value="0" min="0" max="5" step="1">
             </div>
           </div>
@@ -481,20 +473,20 @@
 
         <!-- International Trade options -->
         <div id="section-trade" class="hidden">
-          <div class="section-header">International Trade</div>
+          <h2 class="section-header">International Trade</h2>
           <div class="form-group">
-            <label>Mode</label>
-            <div class="toggle-group">
-              <button class="toggle-btn active" data-field="tradeMode" data-val="answer">Answer Key</button>
-              <button class="toggle-btn" data-field="tradeMode" data-val="question">Question (blank)</button>
+            <span class="field-label">Mode</span>
+            <div class="toggle-group" role="group" aria-label="Mode">
+              <button type="button" class="toggle-btn active" aria-pressed="true" data-field="tradeMode" data-val="answer">Answer Key</button>
+              <button type="button" class="toggle-btn" aria-pressed="false" data-field="tradeMode" data-val="question">Question (blank)</button>
             </div>
           </div>
           <div class="form-group">
-            <label>World Price</label>
+            <label for="worldPrice">World Price</label>
             <input type="number" id="worldPrice" value="6" step="0.5">
           </div>
           <div class="form-group">
-            <label>Trade type</label>
+            <label for="tradeType">Trade type</label>
             <select id="tradeType">
               <option value="auto">Auto-detect (based on world price)</option>
               <option value="import">Importer</option>
@@ -513,35 +505,35 @@
 
         <!-- Cost Curves options -->
         <div id="section-cost-curves" class="hidden">
-          <div class="section-header">Cost Curves</div>
+          <h2 class="section-header">Cost Curves</h2>
           <div class="form-group">
-            <label>Mode</label>
-            <div class="toggle-group">
-              <button class="toggle-btn active" data-field="ccMode" data-val="answer">Answer Key</button>
-              <button class="toggle-btn" data-field="ccMode" data-val="question">Student (blank)</button>
+            <span class="field-label">Mode</span>
+            <div class="toggle-group" role="group" aria-label="Mode">
+              <button type="button" class="toggle-btn active" aria-pressed="true" data-field="ccMode" data-val="answer">Answer Key</button>
+              <button type="button" class="toggle-btn" aria-pressed="false" data-field="ccMode" data-val="question">Student (blank)</button>
             </div>
           </div>
           <div class="form-row">
             <div class="form-group">
-              <label>AC minimum (qty)</label>
+              <label for="ccAcMinQ">AC minimum (qty)</label>
               <input type="number" id="ccAcMinQ" value="30">
             </div>
             <div class="form-group">
-              <label>AC minimum (price)</label>
+              <label for="ccAcMinP">AC minimum (price)</label>
               <input type="number" id="ccAcMinP" value="25" step="0.5">
             </div>
           </div>
           <div class="form-group">
-            <label>Fixed Cost (FC)</label>
+            <label for="ccFixedCost">Fixed Cost (FC)</label>
             <input type="number" id="ccFixedCost" value="360" step="10">
           </div>
           <div class="form-group">
-            <label>MR / Price (horizontal line)</label>
+            <label for="ccMr">MR / Price (horizontal line)</label>
             <input type="number" id="ccMr" value="25" step="0.5">
           </div>
           <div class="form-group">
-            <label>Quick presets</label>
-            <div id="ccPresets" style="display:flex;flex-wrap:wrap;gap:4px;"></div>
+            <span class="field-label">Quick presets</span>
+            <div id="ccPresets" role="group" aria-label="Quick presets" style="display:flex;flex-wrap:wrap;gap:4px;"></div>
           </div>
           <div class="checkbox-row">
             <input type="checkbox" id="ccShowProfit" checked>
@@ -552,15 +544,168 @@
         <!-- Registered graph types add their form sections here -->
         <div id="registered-sections"></div>
 
-        <!-- Annotation -->
-        <div class="section-header">Annotation (optional)</div>
+        <!-- Supply & Demand inputs (hidden for cost-curves and budget) -->
+        <div id="sd-inputs">
+        <!-- Supply Curve -->
+        <h2 class="section-header" id="hdr-supply">Supply Curve (S0)</h2>
+        <div role="group" aria-labelledby="hdr-supply">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="s0_q1">Point 1: Qty</label>
+            <input type="number" id="s0_q1" value="50">
+          </div>
+          <div class="form-group">
+            <label for="s0_p1">Point 1: Price</label>
+            <input type="number" id="s0_p1" value="2" step="0.5">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="s0_q2">Point 2: Qty</label>
+            <input type="number" id="s0_q2" value="300">
+          </div>
+          <div class="form-group">
+            <label for="s0_p2">Point 2: Price</label>
+            <input type="number" id="s0_p2" value="12" step="0.5">
+          </div>
+        </div>
         <div class="form-group">
-          <label>Text overlay (e.g. "FALL 2025")</label>
+          <label for="s0_label">Label</label>
+          <input type="text" id="s0_label" value="S0">
+        </div>
+        </div>
+
+        <!-- Demand Curve -->
+        <h2 class="section-header" id="hdr-demand">Demand Curve (D0)</h2>
+        <div role="group" aria-labelledby="hdr-demand">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="d0_q1">Point 1: Qty</label>
+            <input type="number" id="d0_q1" value="50">
+          </div>
+          <div class="form-group">
+            <label for="d0_p1">Point 1: Price</label>
+            <input type="number" id="d0_p1" value="12" step="0.5">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="d0_q2">Point 2: Qty</label>
+            <input type="number" id="d0_q2" value="300">
+          </div>
+          <div class="form-group">
+            <label for="d0_p2">Point 2: Price</label>
+            <input type="number" id="d0_p2" value="2" step="0.5">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="d0_label">Label</label>
+          <input type="text" id="d0_label" value="D0">
+        </div>
+        </div>
+
+        <!-- Equilibrium -->
+        <h2 class="section-header">Equilibrium</h2>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="eqLabel">Eq. Label</label>
+            <input type="text" id="eqLabel" value="A">
+          </div>
+          <div class="form-group">
+            <span class="field-label" style="color:#999">Auto-calculated</span>
+            <div id="eqDisplay" class="text-sm text-gray-600 pt-1">—</div>
+          </div>
+        </div>
+        <div class="checkbox-row">
+          <input type="checkbox" id="showDashedLines" checked>
+          <label for="showDashedLines">Show dashed lines to axes</label>
+        </div>
+        <div class="checkbox-row">
+          <input type="checkbox" id="showInterceptLabels" checked>
+          <label for="showInterceptLabels">Label values at axis intercepts</label>
+        </div>
+
+        </div><!-- end sd-inputs -->
+
+        <!-- Axis Settings -->
+        <h2 class="section-header">Axes &amp; Labels</h2>
+        <div id="sd-labels">
+        <div class="form-group">
+          <label for="goodName">Good Name</label>
+          <input type="text" id="goodName" value="organic honey" placeholder="e.g. widgets">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="qtyUnit">Quantity Unit</label>
+            <input type="text" id="qtyUnit" value="in thousands" placeholder="e.g. in thousands">
+          </div>
+          <div class="form-group">
+            <label for="pricePrefix">Price Prefix</label>
+            <input type="text" id="pricePrefix" value="$" placeholder="$">
+          </div>
+        </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="xAxisTitleInput">X axis title</label>
+            <input type="text" id="xAxisTitleInput" value="">
+          </div>
+          <div class="form-group">
+            <label for="yAxisTitleInput">Y axis title</label>
+            <input type="text" id="yAxisTitleInput" value="">
+          </div>
+        </div>
+        <p id="axisTitleHint" class="field-hint hidden">This graph has several panels. Separate titles with a bar to give each its own, like <span class="nowrap">Hours | Wage</span>.</p>
+        <div class="checkbox-row" style="margin-bottom:6px;">
+          <input type="checkbox" id="yNoPrefix">
+          <label for="yNoPrefix" style="font-weight:600; font-size:0.85rem;">Y axis isn't money (drop the price prefix)</label>
+        </div>
+        <div class="checkbox-row" style="margin-bottom:6px;">
+          <input type="checkbox" id="autoRange" checked>
+          <label for="autoRange" style="font-weight:600; font-size:0.85rem;">Auto-fit axes to data</label>
+        </div>
+        <div id="manualRangeFields">
+          <div class="form-row">
+            <div class="form-group">
+              <label id="lbl-qtyMin" for="qtyMin">Qty Min</label>
+              <input type="number" id="qtyMin" value="0">
+            </div>
+            <div class="form-group">
+              <label id="lbl-qtyMax" for="qtyMax">Qty Max</label>
+              <input type="number" id="qtyMax" value="350">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label id="lbl-qtyStep" for="qtyStep">Qty Tick Step</label>
+              <input type="number" id="qtyStep" value="50">
+            </div>
+            <div class="form-group">
+              <label id="lbl-priceStep" for="priceStep">Price Tick Step</label>
+              <input type="number" id="priceStep" value="2">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label id="lbl-priceMin" for="priceMin">Price Min</label>
+              <input type="number" id="priceMin" value="0">
+            </div>
+            <div class="form-group">
+              <label id="lbl-priceMax" for="priceMax">Price Max</label>
+              <input type="number" id="priceMax" value="14">
+            </div>
+          </div>
+        </div>
+
+        <!-- Annotation -->
+        <h2 class="section-header">Annotation (optional)</h2>
+        <div class="form-group">
+          <label for="annotationText">Text overlay (e.g. "FALL 2025")</label>
           <input type="text" id="annotationText" value="">
         </div>
 
         <!-- Grid & Style -->
-        <div class="section-header">Style</div>
+        <h2 class="section-header">Style</h2>
         <div class="checkbox-row">
           <input type="checkbox" id="showGrid" checked>
           <label for="showGrid">Show grid</label>
@@ -574,7 +719,7 @@
           <label for="debugOverlay" style="color:#e74c3c;">Debug overlay</label>
         </div>
         <div class="form-group">
-          <label>Font</label>
+          <label for="fontFamily">Font</label>
           <select id="fontFamily">
             <option value="Arial" selected>Arial</option>
             <option value="Calibri">Calibri</option>
@@ -586,31 +731,42 @@
 
       <!-- Export -->
       <div class="bg-white rounded-xl shadow-sm p-4">
-        <div class="section-header">Export</div>
+        <h2 class="section-header">Export</h2>
         <div class="flex flex-wrap gap-2">
-          <button class="export-btn bg-blue-600 text-white" onclick="exportPNG()">PNG</button>
-          <button class="export-btn bg-green-600 text-white" onclick="exportSVG()">SVG</button>
-          <button class="export-btn bg-orange-600 text-white" onclick="exportPPTX()">PPTX</button>
-          <button class="export-btn bg-gray-700 text-white" onclick="copyToClipboard()">Copy</button>
+          <button type="button" class="export-btn bg-blue-600 text-white" id="export-first" onclick="exportPNG()">PNG</button>
+          <button type="button" class="export-btn bg-green-600 text-white" onclick="exportSVG()">SVG</button>
+          <button type="button" class="export-btn bg-orange-600 text-white" onclick="exportPPTX()">PPTX</button>
+          <button type="button" class="export-btn bg-gray-700 text-white" onclick="copyToClipboard()">Copy</button>
         </div>
         <div id="export-extra" class="flex flex-wrap gap-2 mt-2"></div>
-        <div id="exportStatus" class="text-sm text-gray-500 mt-2"></div>
+        <div id="exportStatus" class="text-sm text-gray-500 mt-2" role="status"></div>
+
+        <h2 class="section-header">Save &amp; share</h2>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="export-btn quiet" id="copyLinkBtn">Copy link</button>
+          <button type="button" class="export-btn quiet" id="saveFileBtn">Save file</button>
+          <button type="button" class="export-btn quiet" id="openFileBtn">Open file</button>
+          <input type="file" id="loadFile" accept=".json,application/json" aria-label="Open a saved graph file" hidden>
+        </div>
+        <div id="shareStatus" class="text-sm text-gray-500 mt-2" role="status"></div>
+
         <div style="margin-top:10px; border-top:1px solid #e5e7eb; padding-top:8px;">
-          <button class="export-btn bg-red-600 text-white text-xs" onclick="runAllTests()" style="padding:4px 12px; font-size:0.75rem;">Run Auto-Tests</button>
+          <button type="button" class="export-btn bg-red-600 text-white text-xs" onclick="runAllTests()" style="padding:4px 12px; font-size:0.75rem;">Run Auto-Tests</button>
           <div id="testResults" class="text-xs text-gray-600 mt-1" style="max-height:200px; overflow-y:auto; font-family:monospace;"></div>
         </div>
       </div>
     </div>
 
     <!-- Right: Preview -->
-    <div class="lg:col-span-3">
+    <div id="preview-column" class="lg:col-span-3">
       <div id="preview-container" class="sticky top-6 p-4">
-        <div id="svgPreview" style="width:100%;"></div>
-        <div id="graph-readout" class="text-sm text-gray-600 mt-3"></div>
+        <div id="svgPreview" style="width:100%;" tabindex="-1"></div>
+        <div id="graph-readout" class="text-sm text-gray-600 mt-3" aria-live="polite"></div>
       </div>
     </div>
-  </div>
+  </main>
 </div>
+<button type="button" id="jump-to-graph">Back to graph</button>
 
 <script src="econ-graph/engine.js"></script>
 <script src="econ-graph/registry.js"></script>

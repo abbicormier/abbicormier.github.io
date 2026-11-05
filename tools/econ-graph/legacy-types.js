@@ -682,3 +682,18 @@ function updateEqDisplay(eq, cfg, prefix = '') {
   const pRound = Math.round(eq.p * 100) / 100;
   d.textContent = `${prefix}Q = ${qRound}, P = ${cfg.pricePrefix}${pRound}`;
 }
+
+// The original types, as the picker and buildSVG see them. A registered type with
+// `replaces: '<id>'` hides one of these. Delete this file once all ten are replaced.
+const LEGACY_TYPES = [
+  { id: 'supply-demand', label: 'Supply & Demand', group: 'Ch 2-3 Demand and Supply', render: renderBasicSD },
+  { id: 'shift', label: 'Curve Shift', group: 'Ch 4 Equilibrium', render: renderShift },
+  { id: 'tax', label: 'Tax', group: 'Ch 6 Taxes and Price Controls', render: renderTax },
+  { id: 'subsidy', label: 'Subsidy', group: 'Ch 6 Taxes and Price Controls', render: renderSubsidy },
+  { id: 'price-control', label: 'Price Controls', group: 'Ch 6 Taxes and Price Controls', render: renderPriceControl },
+  { id: 'quota', label: 'Quota', group: 'Ch 6 Taxes and Price Controls', render: renderQuota },
+  { id: 'externality', label: 'Externalities', group: 'Ch 10 Externalities', render: renderExternality },
+  { id: 'budget', label: 'Budget Constraint', group: 'Consumer Choice', render: renderBudget },
+  { id: 'trade', label: "Int'l Trade", group: 'Ch 9 International Trade', render: renderTrade },
+  { id: 'cost-curves', label: 'Cost Curves', group: 'Ch 14 Market Structure', render: renderCostCurves },
+];
