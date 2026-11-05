@@ -316,9 +316,10 @@ const WelfareKit = (() => {
     const qEnd = Math.min(cfg.qtyMax, raised.qAt(cfg.priceMax));
     const pts = [[0, dp], [zero, dp], [qEnd, raised.evalAt(qEnd)]].map(([q, p]) => `${plotX(q, cfg)},${plotY(p, cfg)}`);
     el('polyline', { points: pts.join(' '), fill: 'none', stroke: color, 'stroke-width': 2.5 }, svg);
-    // The label sits just under the climbing part
-    const qLabel = zero + (qEnd - zero) * 0.7;
-    if (label) textBg(svg, plotX(qLabel, cfg) + 12, plotY(raised.evalAt(qLabel), cfg) + 8, label, { 'font-size': 14, 'font-weight': 'bold', fill: color });
+    // The label sits just above the climbing part, where nothing else tends to be
+    const qLabel = zero + (qEnd - zero) * 0.5;
+    const lines = String(label).split('\n').length;
+    if (label) textBg(svg, plotX(qLabel, cfg) - 10, plotY(raised.evalAt(qLabel), cfg) - 10 - (lines - 1) * 17, label, { 'font-size': 14, 'font-weight': 'bold', fill: color, 'text-anchor': 'end' });
   }
 
   // Demand moved down. Its label goes low on the curve, clear of the price labels by the axis, on

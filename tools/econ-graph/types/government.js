@@ -103,7 +103,8 @@
           const areas = layer(svg, 3);
           Kit.fillCS(areas, m.csPoly, m.q, m.buyerP, cfg, 'CS');
           Kit.fill(areas, m.psPoly, cfg, 'ps', 'PS');
-          Kit.fill(areas, m.wedgePoly, cfg, 'revenue', 'Tax revenue');
+          // A narrow strip has room for the wedge's label or this one, and the wedge's says more
+          Kit.fill(areas, m.wedgePoly, cfg, 'revenue', plotX(m.q, cfg) - PAD.left < 130 ? '' : 'Tax revenue');
           Kit.fill(layer(svg, 4), m.dwlPoly, cfg, 'dwl', 'DWL');
           drawMarket(layer(svg, 1), v, m.base, cfg);
           if (!(m.T > 0)) return;

@@ -93,11 +93,10 @@
     ]);
   }
 
-  // The lowest height where a bracket from lo to hi and its label would cross no curve
+  // The lowest height where the label of a bracket from lo to hi would cross no curve
   function clearHeight(e, lo, hi, text, cfg) {
-    const x1 = plotX(lo, cfg), x2 = plotX(hi, cfg);
-    const half = Math.max(text.length * 3.8, (x2 - x1) / 2);
-    const q1 = unplotX((x1 + x2) / 2 - half, cfg), q2 = unplotX((x1 + x2) / 2 + half, cfg);
+    const middle = (plotX(lo, cfg) + plotX(hi, cfg)) / 2, half = text.length * 3.8;
+    const q1 = unplotX(middle - half, cfg), q2 = unplotX(middle + half, cfg);
     const curves = [e.s, e.d, e.social].filter(line => !line.vertical);
     const low = H - PAD.bottom - 14;
     for (let y = low; y > PAD.top + 30; y -= 14) {
