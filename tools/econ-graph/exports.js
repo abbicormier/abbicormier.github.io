@@ -886,7 +886,8 @@ const EconExports = (() => {
     const box = document.getElementById('graph-readout');
     const eq = document.getElementById('eqDisplay');
     const text = (box && box.textContent.trim()) || (eq && eq.textContent.trim()) || '';
-    return text === '—' ? '' : text.replace(/\s+\|\s+/g, '; ');
+    // Rows are set off by a widely spaced bar. A value can have bars of its own, as in Ed = | -3.33 |.
+    return text === '—' ? '' : text.replace(/\s{2,}\|\s{2,}/g, '; ');
   }
 
   function rawSVG(cfg, opts = {}) {
@@ -896,17 +897,10 @@ const EconExports = (() => {
     return EconThemes.rawBuild(cfg, true);
   }
 
-  // The original types have an Answer Key / Question toggle instead of steps
+  // A type with steps also has an Answer Key / Question toggle
   function questionToggle(type) {
     const btn = document.querySelector(`#section-${CSS.escape(type)} [data-val="question"]`);
     return btn ? btn.dataset.field : null;
-  }
-
-  function withToggle(field, value, fn) {
-    const btns = [...document.querySelectorAll(`[data-field="${CSS.escape(field)}"]`)];
-    const saved = btns.find(b => b.classList.contains('active'));
-    btns.forEach(b => b.classList.toggle('active', b.dataset.val === value));
-    try { return fn(); } finally { btns.forEach(b => b.classList.toggle('active', b === saved)); }
   }
 
   // The same graph with only its grid, axes, and panel titles, for types with no question mode
@@ -950,14 +944,6 @@ const EconExports = (() => {
       if (stepNames && stepNames.length) {
         const shown = Math.min(def.questionStep || 1, stepNames.length);
         return [slide(rawSVG(cfg, { stepLimit: shown }), question, 'Question', 'Question version', false), slide(rawSVG(cfg, { stepLimit: stepNames.length }), answer, 'Answer', 'Answer key')];
-      }
-      if (field) {
-        const pair = [
-          withToggle(field, 'question', () => slide(rawSVG(cfg), question, 'Question', 'Question version', false)),
-          withToggle(field, 'answer', () => slide(rawSVG(cfg), answer, 'Answer', 'Answer key')),
-        ];
-        render(); // building writes the equilibrium readout, so put the preview's back
-        return pair;
       }
       if (content === 'qa') return [slide(axesOnly(rawSVG(cfg)), question, 'Question', 'Blank axes', false), slide(rawSVG(cfg), answer, 'Answer', 'Answer key')];
     }
@@ -1379,99 +1365,7 @@ const EconExports = (() => {
 
   // ---- Blank graph paper ----
 
-  const PAPER_LAYOUTS = { 1: [1, 1], 2: [2, 1], 4: [2, 2], 6: [2, 3] };
-  const positive = (n, fallback) => (n > 0 ? n : fallback);
-
-  GraphTypes.register({
-    id: PAPER_ID,
-    label: 'Blank Graph Paper',
-    group: 'Worksheets',
-    usesLabels: false,
-    fields: [
-      { type: 'header', label: 'Axes' },
-      { id: 'xTitle', label: 'Horizontal axis label', type: 'text', value: 'Quantity' },
-      { id: 'yTitle', label: 'Vertical axis label', type: 'text', value: 'Price' },
-      { id: 'xMax', label: 'Horizontal maximum', type: 'number', value: 10, min: 0 },
-      { id: 'xStep', label: 'Horizontal grid step', type: 'number', value: 1, min: 0 },
-      { id: 'yMax', label: 'Vertical maximum', type: 'number', value: 10, min: 0 },
-      { id: 'yStep', label: 'Vertical grid step', type: 'number', value: 1, min: 0 },
-      { id: 'prefix', label: 'Vertical tick prefix', type: 'text', value: '$' },
-      { type: 'header', label: 'Size' },
-      { id: 'widthIn', label: 'Width of each graph (inches)', type: 'number', value: 6, step: 0.25, min: 2, max: 16 },
-      { id: 'heightIn', label: 'Height of each graph (inches)', type: 'number', value: 4.5, step: 0.25, min: 1.5, max: 16 },
-      { id: 'copies', label: 'Graphs on the sheet', type: 'select', options: [['1', 'One'], ['2', 'Two, side by side'], ['4', 'Four, two by two'], ['6', 'Six, two by three']] },
-    ],
-    presets: [
-      { label: 'Half page', values: { widthIn: 6.5, heightIn: 4 } },
-      { label: 'Full page', values: { widthIn: 6.5, heightIn: 8 } },
-      { label: 'Small', values: { widthIn: 3, heightIn: 2.5 } },
-      { label: 'Square', values: { widthIn: 5, heightIn: 5 } },
-    ],
-
-    compute(v) {
-      const xMax = positive(+v.xMax, 10), yMax = positive(+v.yMax, 10);
-      // A step that would draw hundreds of lines is a typing slip, so it falls back to ten squares
-      const safeStep = (step, max) => (step > 0 && max / step <= 100 ? step : max / 10);
-      const xStep = safeStep(+v.xStep, xMax), yStep = safeStep(+v.yStep, yMax);
-      const [cols, rows] = PAPER_LAYOUTS[v.copies] || PAPER_LAYOUTS[1];
-      const widthIn = Math.min(Math.max(+v.widthIn || 6, 2), 16), heightIn = Math.min(Math.max(+v.heightIn || 4.5, 1.5), 16);
-      return {
-        xMax, yMax, xStep, yStep, cols, rows, widthIn, heightIn,
-        xTicks: tickValues(0, xMax, xStep), yTicks: tickValues(0, yMax, yStep),
-        sheetW: cols * widthIn, sheetH: rows * heightIn,
-      };
-    },
-
-    // Only used when something builds this type directly; the page goes through buildPaper
-    panels(v, m) {
-      return [{ x: v.xTitle, y: v.yTitle, yPrefix: v.prefix, points: [[m.xMax, m.yMax]], draw() {} }];
-    },
-
-    summary(m) {
-      return [['Sheet', `${fmtNum(m.sheetW)} x ${fmtNum(m.sheetH)} in`], ['Graphs', m.cols * m.rows]];
-    },
-
-    tests: [
-      {
-        name: 'ten squares by ten squares has eleven grid lines each way',
-        v: { xMax: 10, xStep: 1, yMax: 5, yStep: 0.5 },
-        check(m, t) {
-          t.near(m.xTicks.length, 11, 'x lines');
-          t.near(m.yTicks.length, 11, 'y lines');
-          t.near(m.yTicks[10], 5, 'last y line');
-        },
-      },
-      {
-        name: 'four graphs of 3 by 2 inches make a 6 by 4 inch sheet',
-        v: { copies: '4', widthIn: 3, heightIn: 2 },
-        check(m, t) {
-          t.near(m.sheetW, 6, 'sheet width');
-          t.near(m.sheetH, 4, 'sheet height');
-        },
-      },
-      {
-        name: 'zero and absurd steps fall back to ten squares instead of hanging',
-        v: { xMax: 20, xStep: 0, yMax: 1000, yStep: 0.001 },
-        check(m, t) {
-          t.near(m.xStep, 2, 'x step');
-          t.near(m.yStep, 100, 'y step');
-          t.near(m.yTicks.length, 11, 'y lines');
-        },
-      },
-      {
-        name: 'a zero maximum and tiny sizes are clamped to something drawable',
-        v: { xMax: 0, yMax: -3, widthIn: 0, heightIn: 0.5 },
-        check(m, t) {
-          t.near(m.xMax, 10, 'x max');
-          t.near(m.yMax, 10, 'y max');
-          t.near(m.widthIn, 6, 'empty width uses the default');
-          t.near(m.heightIn, 1.5, 'height floor');
-        },
-      },
-    ],
-  });
-
-  function drawPaperPanel(panel, m, v, cfg, w, h) {
+  function drawPaperPanel(panel, m, cfg, w, h) {
     const pad = { left: 62, right: 22, top: 16, bottom: 52 };
     const x0 = pad.left, x1 = w - pad.right, y0 = h - pad.bottom, y1 = pad.top;
     const X = q => x0 + q / m.xMax * (x1 - x0), Y = p => y0 - p / m.yMax * (y0 - y1);
@@ -1490,12 +1384,12 @@ const EconExports = (() => {
       });
       m.yTicks.slice(1).forEach(p => {
         el('line', { x1: x0 - 5, y1: Y(p), x2: x0, y2: Y(p), stroke: '#222', 'stroke-width': 1.5 }, axes);
-        el('text', { x: x0 - 9, y: Y(p) + 4, 'text-anchor': 'end', 'font-size': 11, fill: '#333' }, axes).textContent = `${v.prefix || ''}${p}`;
+        el('text', { x: x0 - 9, y: Y(p) + 4, 'text-anchor': 'end', 'font-size': 11, fill: '#333' }, axes).textContent = `${cfg.yTickPrefix}${p}`;
       });
     }
-    el('text', { x: (x0 + x1) / 2, y: h - 12, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 'bold', fill: '#222' }, axes).textContent = v.xTitle;
+    el('text', { x: (x0 + x1) / 2, y: h - 12, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 'bold', fill: '#222' }, axes).textContent = cfg.xAxisTitle;
     const my = (y0 + y1) / 2;
-    el('text', { x: 16, y: my, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 'bold', fill: '#222', transform: `rotate(-90, 16, ${my})` }, axes).textContent = v.yTitle;
+    el('text', { x: 16, y: my, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 'bold', fill: '#222', transform: `rotate(-90, 16, ${my})` }, axes).textContent = cfg.yAxisTitle;
   }
 
   function buildPaper(cfg, forExport) {
@@ -1523,7 +1417,8 @@ const EconExports = (() => {
     el('rect', { x: 0, y: 0, width: cw, height: ch, fill: 'white' }, root);
     for (let i = 0; i < m.cols * m.rows; i++) {
       const panel = el('svg', { x: (i % m.cols) * w, y: Math.floor(i / m.cols) * h, width: w, height: h, viewBox: `0 0 ${w} ${h}` }, root);
-      drawPaperPanel(panel, m, v, cfg, w, h);
+      // The axis title boxes and "Y axis isn't money" work here as they do on every other type
+      drawPaperPanel(panel, m, applyAxisOverrides({ ...cfg, xAxisTitle: v.xTitle, yAxisTitle: v.yTitle, yTickPrefix: v.prefix || '' }, i), w, h);
     }
     if (!forExport) {
       const box = document.getElementById('graph-readout');
@@ -1742,12 +1637,7 @@ const EconExports = (() => {
     renderDeck();
   }
 
-  document.addEventListener('DOMContentLoaded', () => {
-    mountControls();
-    // This file loads before the graph types, but worksheets belong after them
-    const paperBtn = document.querySelector(`.graph-type-btn[data-type="${PAPER_ID}"]`);
-    if (paperBtn) paperBtn.parentElement.appendChild(paperBtn);
-  });
+  document.addEventListener('DOMContentLoaded', mountControls);
 
   function tikzOptions() {
     return {

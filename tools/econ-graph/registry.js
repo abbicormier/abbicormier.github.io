@@ -67,6 +67,7 @@ const PICKER_GROUPS = [
   { name: 'Entry and Exit', chapter: 'Ch 15', numbers: [15], keywords: ['entry', 'exit', 'long run', 'long-run'] },
   { name: 'Competition and Monopoly', chapter: 'supplement', numbers: [], aliases: ['supplement'], keywords: ['competition', 'monopoly', 'monopolist', 'duopoly'] },
   { name: 'Price Discrimination', chapter: 'Ch 16', numbers: [16], keywords: ['discriminat'] },
+  { name: 'Blank Graph Paper', chapter: '', numbers: [], keywords: ['graph paper', 'worksheet'] },
 ];
 const OTHER_GROUP = { name: 'Other', chapter: '', numbers: [], keywords: [] };
 
@@ -512,9 +513,9 @@ const GraphTypes = (() => {
   function mount() {
     const sections = document.getElementById('registered-sections');
     all().forEach(def => {
-      // A type that reuses an original's id takes over its form section too
-      const original = document.getElementById(`section-${def.id}`);
-      if (original) original.remove();
+      // A type whose id matches a form section already on the page takes it over
+      const existing = document.getElementById(`section-${def.id}`);
+      if (existing) existing.remove();
       sections.appendChild(sectionNode(def));
     });
   }

@@ -13,11 +13,15 @@ const EconThemes = (() => {
   ];
   const STORE_KEY = 'econGraphTheme';
 
-  let current = 'color';
+  let remembered = 'color';
   try {
     const saved = localStorage.getItem(STORE_KEY);
-    if (THEMES.some(t => t.id === saved)) current = saved;
+    if (THEMES.some(t => t.id === saved)) remembered = saved;
   } catch (e) { /* no storage in this window; the default theme is fine */ }
+
+  // The export panel's dropdown decides once it's on the page, so a link or saved file that sets it takes effect
+  const picker = () => (typeof document === 'undefined' ? null : document.getElementById('exp-theme'));
+  const current = () => { const e = picker(); return e ? e.value : remembered; };
 
   // One hatch per region, each with a native equivalent: an SVG <pattern>, a PowerPoint
   // preset, and a TikZ pattern from the patterns library.
@@ -57,8 +61,8 @@ const EconThemes = (() => {
   const isWhite = color => /^(white|#fff|#ffffff)$/i.test(String(color || '').trim());
   const isPaint = color => !!color && color !== 'none' && color !== 'transparent';
 
-  // The region a shape shades. The original types shade with raw translucent polygons, so
-  // those are matched to a region by color.
+  // The region a shape shades. A raw translucent shape that didn't go through shade() is
+  // matched to a region by color.
   function regionOf(node) {
     const named = node.getAttribute('data-region');
     if (named) return HATCH[named] ? named : 'neutral';
@@ -234,7 +238,7 @@ const EconThemes = (() => {
   }
 
   // opts.fitText: false keeps the drawing's own text sizes, for formats that set their own fonts
-  function apply(svg, id = current, opts = {}) {
+  function apply(svg, id = current(), opts = {}) {
     if (id === 'bw') blackAndWhite(svg);
     else if (id === 'slides') slidesTheme(svg);
     if (opts.fitText !== false) fitWideText(svg);
@@ -243,12 +247,14 @@ const EconThemes = (() => {
 
   function set(id) {
     if (!THEMES.some(t => t.id === id)) return;
-    current = id;
-    try { localStorage.setItem(STORE_KEY, id); } catch (e) { /* it just won't be remembered */ }
+    remembered = id;
+    const e = picker();
+    if (e) e.value = id;
+    try { localStorage.setItem(STORE_KEY, id); } catch (err) { /* it just won't be remembered */ }
   }
 
   const rawBuild = buildSVG;
   buildSVG = function (cfg, forExport) { return apply(rawBuild(cfg, forExport)); };
 
-  return { THEMES, HATCH, rawBuild, apply, set, growTextTo, smallestFont, regionOf, canvasSize, current: () => current };
+  return { THEMES, HATCH, rawBuild, apply, set, growTextTo, smallestFont, regionOf, canvasSize, current };
 })();

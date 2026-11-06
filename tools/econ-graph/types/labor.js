@@ -43,6 +43,9 @@
   // Where a shifted supply curve meets the axes, so one pushed far enough still shows
   const supplyEnds = s => [[0, s.evalAt(0)], [qSupplied(s, 0), 0]];
 
+  // A wage for the arrow, kept on the plot however flat the curves make the axis
+  const arrowWageOn = (wage, cfg) => Math.min(wage, cfg.priceMax * 0.9);
+
   function shiftArrow(svg, q1, q2, p, cfg, color) {
     if (![q1, q2].every(Number.isFinite) || Math.abs(q1 - q2) < 1e-9) return;
     const x1 = plotX(q1, cfg), x2 = plotX(q2, cfg), y = plotY(p, cfg);
@@ -218,7 +221,8 @@
 
     const shift = layer(svg, 2);
     drawCurve(shift, moved, cfg, C.shiftSupply, 'New labor supply');
-    shiftArrow(shift, qSupplied(m.supply, arrowWage), qSupplied(moved, arrowWage), arrowWage, cfg, C.shiftSupply);
+    const wage = arrowWageOn(arrowWage, cfg);
+    shiftArrow(shift, qSupplied(m.supply, wage), qSupplied(moved, wage), wage, cfg, C.shiftSupply);
 
     mark(layer(svg, 3), after.q, after.p, cfg, { label: 'B', qLabel: 'L1', pLabel: 'W1' });
     wageBracket(layer(svg, 4), m.eq.p, after.p, amount(cfg, diffName, Math.abs(after.p - m.eq.p), '$'), cfg);
@@ -432,7 +436,7 @@
 
           const shift = layer(svg, 2);
           drawCurve(shift, m.licensed, cfg, C.shiftSupply, 'Supply with licensing');
-          const arrowWage = m.eq.p * 1.35;
+          const arrowWage = arrowWageOn(m.eq.p * 1.35, cfg);
           shiftArrow(shift, qSupplied(m.supply, arrowWage), qSupplied(m.licensed, arrowWage), arrowWage, cfg, C.shiftSupply);
 
           mark(layer(svg, 3), m.after.q, m.after.p, cfg, { label: 'B', qLabel: 'L1', pLabel: 'W1' });
@@ -547,7 +551,7 @@
 
   GraphTypes.register({
     id: 'labor-minimum-wage',
-    label: 'Minimum Wage',
+    label: 'Minimum Wage: Labor Market',
     group: 'Ch 12 Labor Markets',
     usesLabels: false,
     steps: ['Labor market', 'Minimum wage', 'Workers hired and workers wanting jobs', 'Unemployment'],

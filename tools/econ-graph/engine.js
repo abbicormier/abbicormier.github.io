@@ -89,7 +89,7 @@ function intersect(lineA, lineB) {
   return { q, p };
 }
 
-// ---- Auto-range: compute nice axis bounds from data ----
+// ---- Nice tick steps ----
 function niceStep(range) {
   // Pick a "nice" tick step for the given range
   if (range <= 0) return 1;
@@ -102,276 +102,23 @@ function niceStep(range) {
   return 10 * mag;
 }
 
-function autoRange(type) {
-  // Collect all points that must be visible for this graph type
-  const qs = [], ps = [];
-  const addPt = (q, p) => { if (isFinite(q) && isFinite(p)) { qs.push(q); ps.push(p); } };
-  const addLine = (line, qLo, qHi) => { addPt(qLo, line.evalAt(qLo)); addPt(qHi, line.evalAt(qHi)); };
-
-  // Supply and demand control points
-  const sq1 = val('s0_q1'), sp1 = val('s0_p1'), sq2 = val('s0_q2'), sp2 = val('s0_p2');
-  const dq1 = val('d0_q1'), dp1 = val('d0_p1'), dq2 = val('d0_q2'), dp2 = val('d0_p2');
-  const supply = lineFromPoints(sq1, sp1, sq2, sp2);
-  const demand = lineFromPoints(dq1, dp1, dq2, dp2);
-
-  if (type === 'budget') {
-    // Budget constraint: axes are quantities of goods
-    const px = val('budgetPx'), py = val('budgetPy'), inc = val('budgetIncome');
-    const maxX = px > 0 ? inc / px : inc;
-    const maxY = py > 0 ? inc / py : inc;
-    addPt(0, 0); addPt(maxX, 0); addPt(0, maxY);
-    if (val('budgetShowSecond')) {
-      const px2 = val('budgetPx2'), py2 = val('budgetPy2'), inc2 = val('budgetIncome2');
-      addPt(px2 > 0 ? inc2 / px2 : inc2, 0);
-      addPt(0, py2 > 0 ? inc2 / py2 : inc2);
-    }
-    // Add bundle points
-    ['A','B','C','D','E','F'].forEach(b => {
-      if (val(`b${b}_on`)) addPt(val(`b${b}_x`), val(`b${b}_y`));
-    });
-  } else if (type === 'cost-curves') {
-    const acMinQ = val('ccAcMinQ'), acMinP = val('ccAcMinP');
-    const FC = val('ccFixedCost');
-    const mr = val('ccMr');
-    // Derive cubic TC coefficients (50% ratio)
-    const b_ = FC / (acMinQ * acMinQ);
-    const c_ = FC / (acMinQ * acMinQ * acMinQ);
-    const a_ = acMinP - FC / acMinQ;
-    const mcFn_ = q => a_ - 2 * b_ * q + 3 * c_ * q * q;
-    const avcFn_ = q => a_ - b_ * q + c_ * q * q;
-    // Profit-max Q
-    const disc_ = 4 * b_ * b_ - 12 * c_ * (a_ - mr);
-    const optQ = disc_ >= 0 ? (2 * b_ + Math.sqrt(disc_)) / (6 * c_) : acMinQ;
-    const avcMinQ_ = b_ / (2 * c_);
-    const mcMinQ_ = b_ / (3 * c_);
-    qs.push(0);
-    addPt(acMinQ, acMinP);
-    addPt(avcMinQ_, avcFn_(avcMinQ_));
-    addPt(mcMinQ_, mcFn_(mcMinQ_));
-    addPt(optQ, mr);
-    // Include MC at a point past optQ for upper range
-    const farQ = optQ * 1.3;
-    addPt(farQ, mcFn_(farQ));
-    // Also include MC at acMinQ so price range covers the full visible MC curve
-    addPt(acMinQ, mcFn_(acMinQ));
-    addPt(acMinQ * 1.1, mcFn_(acMinQ * 1.1));
-  } else {
-    // All S&D based graphs: include curve control points (NOT intercepts)
-    addPt(sq1, sp1); addPt(sq2, sp2);
-    addPt(dq1, dp1); addPt(dq2, dp2);
-    // Include the equilibrium
-    const eq = intersect(supply, demand);
-    if (eq) addPt(eq.q, eq.p);
-
-    // Type-specific extra points
-    if (type === 'shift') {
-      const amt = val('shiftAmt');
-      const dir = val('shiftDir') === 'right' ? 1 : -1;
-      const off = amt * dir;
-      if (val('shiftCurve') === 'supply') {
-        const s1 = lineFromPoints(sq1 + off, sp1, sq2 + off, sp2);
-        addPt(sq1 + off, sp1); addPt(sq2 + off, sp2);
-        const eq2 = intersect(s1, demand);
-        if (eq2) addPt(eq2.q, eq2.p);
-      } else {
-        const d1 = lineFromPoints(dq1 + off, dp1, dq2 + off, dp2);
-        addPt(dq1 + off, dp1); addPt(dq2 + off, dp2);
-        const eq2 = intersect(supply, d1);
-        if (eq2) addPt(eq2.q, eq2.p);
-      }
-    } else if (type === 'tax') {
-      const tax = val('taxAmt');
-      // Tax shifts supply up — include shifted control points
-      addPt(sq1, sp1 + tax); addPt(sq2, sp2 + tax);
-      // Include buyer/seller prices at new equilibrium
-      const taxedSupply = lineFromPoints(sq1, sp1 + tax, sq2, sp2 + tax);
-      const eqTax = intersect(taxedSupply, demand);
-      if (eqTax) { addPt(eqTax.q, eqTax.p); addPt(eqTax.q, supply.evalAt(eqTax.q)); }
-    } else if (type === 'subsidy') {
-      const sub = val('subsidyAmt');
-      addPt(sq1, sp1 - sub); addPt(sq2, sp2 - sub);
-      const subSupply = lineFromPoints(sq1, sp1 - sub, sq2, sp2 - sub);
-      const eqSub = intersect(subSupply, demand);
-      if (eqSub) { addPt(eqSub.q, eqSub.p); addPt(eqSub.q, supply.evalAt(eqSub.q)); }
-    } else if (type === 'price-control') {
-      const cp = val('controlPrice');
-      ps.push(cp);
-      // Include where the control price intersects both curves
-      const qS = supply.qAt(cp), qD = demand.qAt(cp);
-      if (isFinite(qS) && qS > 0) addPt(qS, cp);
-      if (isFinite(qD) && qD > 0) addPt(qD, cp);
-    } else if (type === 'quota') {
-      const qQ = val('quotaQty');
-      addPt(qQ, supply.evalAt(qQ)); addPt(qQ, demand.evalAt(qQ));
-    } else if (type === 'externality') {
-      const ext = val('extAmt');
-      const extType = val('extType');
-      // Only add the relevant social curve's control points
-      if (extType === 'neg-prod' || extType === 'pos-prod') {
-        const sign = extType === 'neg-prod' ? 1 : -1;
-        addPt(sq1, sp1 + ext * sign); addPt(sq2, sp2 + ext * sign);
-      } else {
-        const sign = extType === 'pos-cons' ? 1 : -1;
-        addPt(dq1, dp1 + ext * sign); addPt(dq2, dp2 + ext * sign);
-      }
-    } else if (type === 'trade') {
-      const wp = val('worldPrice');
-      ps.push(wp);
-      const qS = supply.qAt(wp), qD = demand.qAt(wp);
-      if (isFinite(qS) && qS > 0) addPt(qS, wp);
-      if (isFinite(qD) && qD > 0) addPt(qD, wp);
-    }
-  }
-
-  // Filter out nonsense values
-  const validQs = qs.filter(v => isFinite(v) && Math.abs(v) < 1e6);
-  let validPs = ps.filter(v => isFinite(v) && Math.abs(v) < 1e6);
-  if (validQs.length < 2 || validPs.length < 2) return null; // can't auto-range
-
-  // ---- PASS 1: Compute Q range from control points ----
-  let qLo = Math.min(...validQs), qHi = Math.max(...validQs);
-  const needsExtraRoom = false; // labels are well-positioned now, no extra padding needed
-  const qPadFrac = 0.15;
-  const qPad = Math.max((qHi - qLo) * qPadFrac, 5);
-  qLo = Math.max(0, qLo - qPad);
-  qHi = qHi + qPad;
-
-  // ---- PASS 2: Evaluate ALL curves at Q range edges to get true P range ----
-  // Curves extend edge-to-edge when drawn, so we must include their values at qLo/qHi
-  if (type !== 'budget' && type !== 'cost-curves') {
-    // Add supply & demand values at the Q range boundaries
-    const addEdge = (line) => {
-      const pAtLo = line.evalAt(qLo), pAtHi = line.evalAt(qHi);
-      if (isFinite(pAtLo)) validPs.push(pAtLo);
-      if (isFinite(pAtHi)) validPs.push(pAtHi);
-    };
-    addEdge(supply); addEdge(demand);
-
-    // Also add edge values for shifted/social curves
-    if (type === 'tax') {
-      const tax = val('taxAmt');
-      const taxedS = { evalAt: q => supply.evalAt(q) + tax };
-      addEdge(taxedS);
-    } else if (type === 'subsidy') {
-      const sub = val('subsidyAmt');
-      const subS = { evalAt: q => supply.evalAt(q) - sub };
-      addEdge(subS);
-    } else if (type === 'shift') {
-      const amt = val('shiftAmt');
-      const dir = val('shiftDir') === 'right' ? 1 : -1;
-      const off = amt * dir;
-      if (val('shiftCurve') === 'supply') {
-        const s1 = lineFromPoints(sq1 + off, sp1, sq2 + off, sp2);
-        addEdge(s1);
-      } else {
-        const d1 = lineFromPoints(dq1 + off, dp1, dq2 + off, dp2);
-        addEdge(d1);
-      }
-    } else if (type === 'externality') {
-      const ext = val('extAmt');
-      const extType = val('extType');
-      const isProduction = extType.includes('prod');
-      const isNeg = extType.includes('neg');
-      const sign = isNeg ? 1 : -1;
-      if (isProduction) {
-        addEdge({ evalAt: q => supply.evalAt(q) + ext * sign });
-      } else {
-        addEdge({ evalAt: q => demand.evalAt(q) + ext * sign });
-      }
-    }
-  }
-
-  validPs = validPs.filter(v => isFinite(v) && Math.abs(v) < 1e6);
-  let pLo = Math.min(...validPs), pHi = Math.max(...validPs);
-
-  const pRange = pHi - pLo;
-  const pPadFrac = 0.1;
-  const pPadTop = Math.max(pRange * pPadFrac, 0.5);
-  const pPadBot = Math.max(pRange * pPadFrac, 0.5);
-  pLo = Math.max(0, pLo - pPadBot);
-  pHi = pHi + pPadTop;
-
-  // Round Q to nice numbers first
-  const qStep = niceStep(qHi - qLo);
-  qLo = Math.floor(qLo / qStep) * qStep;
-  qHi = Math.ceil(qHi / qStep) * qStep;
-
-  // ---- PASS 3: Q rounding may have expanded Q range. Re-check curve P values at rounded boundaries ----
-  if (type !== 'budget' && type !== 'cost-curves') {
-    const recheck = (line) => {
-      const pL = line.evalAt(qLo), pH = line.evalAt(qHi);
-      if (isFinite(pL) && pL > 0) pHi = Math.max(pHi, pL);
-      if (isFinite(pH) && pH > 0) pHi = Math.max(pHi, pH);
-    };
-    recheck(supply); recheck(demand);
-    // Re-check shifted/social curves too
-    if (type === 'shift') {
-      const off = val('shiftAmt') * (val('shiftDir') === 'right' ? 1 : -1);
-      if (val('shiftCurve') === 'supply') recheck(lineFromPoints(sq1+off,sp1,sq2+off,sp2));
-      else recheck(lineFromPoints(dq1+off,dp1,dq2+off,dp2));
-    } else if (type === 'tax') {
-      recheck({ evalAt: q => supply.evalAt(q) + val('taxAmt'), qAt: () => NaN });
-    } else if (type === 'subsidy') {
-      recheck({ evalAt: q => supply.evalAt(q) - val('subsidyAmt'), qAt: () => NaN });
-    } else if (type === 'externality') {
-      const ext = val('extAmt'), et = val('extType');
-      const sign = et.includes('neg') ? 1 : -1;
-      if (et.includes('prod')) recheck({ evalAt: q => supply.evalAt(q) + ext*sign, qAt: () => NaN });
-      else recheck({ evalAt: q => demand.evalAt(q) + ext*sign, qAt: () => NaN });
-    }
-    // Re-apply padding to the potentially expanded pHi
-    const pRange2 = pHi - pLo;
-    pHi = pHi + Math.max(pRange2 * 0.05, 0.5); // small extra bump after recheck
-  }
-
-  // Round P to nice numbers
-  const pStep = niceStep(pHi - pLo);
-  pLo = Math.floor(pLo / pStep) * pStep;
-  pHi = Math.ceil(pHi / pStep) * pStep;
-
-  // Ensure min < max
-  if (qLo >= qHi) qHi = qLo + qStep;
-  if (pLo >= pHi) pHi = pLo + pStep;
-
-  return { qtyMin: qLo, qtyMax: qHi, qtyStep: qStep, priceMin: pLo, priceMax: pHi, priceStep: pStep };
-}
-
 // ---- Build config from form ----
 function getConfig() {
-  const useAuto = val('autoRange');
-  let qMin, qMax, qStep, pMin, pMax, pStep;
-  if (useAuto) {
-    // Registered types compute their own range per panel in GraphTypes.build
-    const ar = GraphTypes.get(currentType) ? null : autoRange(currentType);
-    if (ar) {
-      qMin = ar.qtyMin; qMax = ar.qtyMax; qStep = ar.qtyStep;
-      pMin = ar.priceMin; pMax = ar.priceMax; pStep = ar.priceStep;
-    } else {
-      qMin = val('qtyMin'); qMax = val('qtyMax'); qStep = val('qtyStep') || 50;
-      pMin = val('priceMin'); pMax = val('priceMax'); pStep = val('priceStep') || 1;
-    }
-    // Write computed values into the manual fields so user can see them
-    const setField = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
-    setField('qtyMin', qMin); setField('qtyMax', qMax); setField('qtyStep', qStep);
-    setField('priceMin', pMin); setField('priceMax', pMax); setField('priceStep', pStep);
-    const mf = document.getElementById('manualRangeFields');
-    if (mf) mf.style.opacity = '0.5';
-  } else {
-    qMin = val('qtyMin'); qMax = val('qtyMax'); qStep = val('qtyStep') || 50;
-    pMin = val('priceMin'); pMax = val('priceMax'); pStep = val('priceStep') || 1;
-    const mf = document.getElementById('manualRangeFields');
-    if (mf) mf.style.opacity = '1';
-  }
+  // With auto-fit on, GraphTypes.build works out each panel's range and writes it into these fields
+  const mf = document.getElementById('manualRangeFields');
+  if (mf) mf.style.opacity = val('autoRange') ? '0.5' : '1';
+  const qMin = val('qtyMin'), pMin = val('priceMin');
+  let qMax = val('qtyMax'), pMax = val('priceMax');
   if (qMin >= qMax) qMax = qMin + 100;
   if (pMin >= pMax) pMax = pMin + 10;
 
-  const c = {
+  return {
     type: currentType,
     goodName: val('goodName'),
     qtyUnit: val('qtyUnit'),
     pricePrefix: val('pricePrefix'),
-    qtyMin: qMin, qtyMax: qMax, qtyStep: qStep,
-    priceMin: pMin, priceMax: pMax, priceStep: pStep,
+    qtyMin: qMin, qtyMax: qMax, qtyStep: val('qtyStep') || 50,
+    priceMin: pMin, priceMax: pMax, priceStep: val('priceStep') || 1,
     supply: lineFromPoints(val('s0_q1'), val('s0_p1'), val('s0_q2'), val('s0_p2')),
     demand: lineFromPoints(val('d0_q1'), val('d0_p1'), val('d0_q2'), val('d0_p2')),
     s0Label: val('s0_label'), d0Label: val('d0_label'),
@@ -382,26 +129,11 @@ function getConfig() {
     symbolic: val('symbolicAxes'),
     font: val('fontFamily'),
     annotation: val('annotationText'),
+    // GraphTypes.build applies these per panel
+    xTitleOverride: val('xAxisTitleInput'),
+    yTitleOverride: val('yAxisTitleInput'),
+    yNoPrefix: val('yNoPrefix'),
   };
-  // Budget constraint: override axis labels to show good names instead of price/quantity
-  if (c.type === 'budget' && !GraphTypes.get('budget')) {
-    const gx = val('budgetGoodX') || 'Good X';
-    const gy = val('budgetGoodY') || 'Good Y';
-    c.xAxisTitle = `Quantity of ${gx}`;
-    c.yAxisTitle = `Quantity of ${gy}`;
-    c.yTickPrefix = ''; // no dollar sign on Y-axis for budget constraints
-  }
-  // Cost curves: override axis labels
-  if (c.type === 'cost-curves' && !GraphTypes.get('cost-curves')) {
-    c.xAxisTitle = 'Quantity';
-    c.yAxisTitle = 'Cost / Revenue ($)';
-  }
-  c.xTitleOverride = val('xAxisTitleInput');
-  c.yTitleOverride = val('yAxisTitleInput');
-  c.yNoPrefix = val('yNoPrefix');
-  // Registered types apply these per panel in GraphTypes.build
-  if (!GraphTypes.get(c.type)) applyAxisOverrides(c);
-  return c;
 }
 
 // The instructor's own axis titles beat whatever a graph type sets. Separating them with a
@@ -423,6 +155,7 @@ function buildSVG(cfg, forExport) {
   const registered = GraphTypes.get(cfg.type);
   if (registered) return GraphTypes.build(registered, cfg, forExport);
 
+  // A type nothing knows gets empty axes rather than an error
   const svg = document.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('xmlns', SVG_NS);
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
@@ -446,13 +179,6 @@ function buildSVG(cfg, forExport) {
 
   // Axes
   drawAxes(svg, cfg);
-
-  // Dispatch to graph-type renderer. legacy-types.js goes away once every original type is replaced.
-  const legacy = typeof LEGACY_TYPES === 'undefined' ? [] : LEGACY_TYPES;
-  const original = legacy.find(t => t.id === cfg.type) || legacy[0];
-  resetEqLabels();
-  resetInterceptLabels();
-  if (original) original.render(svg, cfg);
 
   // Annotation overlay — bottom-right inside the plot area
   if (cfg.annotation) {
@@ -615,6 +341,13 @@ function drawCurve(svg, line, cfg, color, label, dashed = false, thickness = 2.5
       lx = x1 + (x2 - x1) * frac;
       ly = y1 + (y2 - y1) * frac + (labelBelow ? yOffsetBelow : yOffsetAbove);
       labelAnchor = 'end';
+      // A short stretch beside the price axis has no room on its left, so the label goes past the curve's top end
+      const width = Math.max(...String(label).split('\n').map(line => line.length)) * 14 * 0.6;
+      if (!labelBelow && lx - width < plotLeft) {
+        lx = x2 + 8;
+        ly = y2 + 16;
+        labelAnchor = 'start';
+      }
     } else {
       // Demand-like (downward slope): label near the top-left end
       // Position 15% along the visible segment, offset above the line
@@ -637,7 +370,7 @@ function drawCurve(svg, line, cfg, color, label, dashed = false, thickness = 2.5
 let _interceptLabels = []; // track to avoid overlaps
 let _axisSlots = [];
 let _stackAxisLabels = false;
-// Registered types pass true so labels at nearby values stack. The original types keep their exact layout.
+// Graph types pass true so labels at nearby values stack
 function resetInterceptLabels(stack = false) { _interceptLabels = []; _axisSlots = []; _stackAxisLabels = stack; }
 
 // Where the next label on an axis goes so it clears the ones already there: an X label drops

@@ -158,7 +158,7 @@ function runLabelPlacementTests() {
 // ---- The real page, in frames ----
 //
 // Generic tests loop over whatever types the page has, and specific ones use tests/fixtures/,
-// so this file keeps passing as real types are added and the original ten go away.
+// so this file keeps passing as real types come and go.
 
 async function runPageTests(report) {
   const FIXTURE = '?fixture=replace-default';
@@ -213,7 +213,6 @@ async function runPageTests(report) {
   };
   // The page's top-level const isn't a property of its window, so reach it through eval
   const registry = app => app.win.eval('GraphTypes');
-  const originalsOnPage = app => app.win.pickerEntries().filter(e => !registry(app).get(e.id)).map(e => e.id);
   const tick = (ms = 0) => new Promise(resolve => setTimeout(resolve, ms));
 
   // A real type's layout failure already has its own row. These are the rows that mean something else broke.
@@ -245,7 +244,6 @@ async function runPageTests(report) {
     set('yNoPrefix', true);
     set('showGrid', false);
     set('fontFamily', 'Georgia');
-    win.syncDependentFields();
     win.render();
   }
 
@@ -260,9 +258,6 @@ async function runPageTests(report) {
     const entries = win.pickerEntries();
     t.ok(entries.length > 0 && typeIds(app).length === entries.length, `${typeIds(app).length} buttons for ${entries.length} types`);
     entries.forEach(e => t.ok(chapterOf(app, e.id) === win.pickerGroup(e.group).name, `${e.id} is under ${chapterOf(app, e.id)}`));
-    // Where the original ten belong, for as long as they're here
-    const ORIGINALS = { 'supply-demand': 'Demand and Supply', shift: 'Equilibrium', budget: 'Consumer Choice', tax: 'Taxes and Price Controls', subsidy: 'Taxes and Price Controls', 'price-control': 'Taxes and Price Controls', quota: 'Taxes and Price Controls', trade: 'International Trade', externality: 'Externalities', 'cost-curves': 'Market Structure' };
-    originalsOnPage(app).forEach(id => t.ok(chapterOf(app, id) === ORIGINALS[id], `${id} is under ${chapterOf(app, id)}`));
     t.ok(app.current() === (win.resolveType('supply-demand') || entries[0].id), `the page opened on ${app.current()}`);
     const active = doc.querySelector('.graph-type-btn.active');
     t.ok(active && !active.parentElement.hidden, 'the open chapter holds the selected type');
@@ -353,7 +348,7 @@ async function runPageTests(report) {
       const alt = svg.getAttribute('aria-label') || '';
       t.ok(svg.getAttribute('role') === 'img', `${entry.id}: role`);
       t.ok(alt.startsWith(entry.label), `${entry.id}: alt is "${alt}"`);
-      const readout = doc.getElementById('graph-readout').textContent.replace(/\s+\|\s+/g, '; ');
+      const readout = doc.getElementById('graph-readout').textContent.replace(/\s{2,}\|\s{2,}/g, '; ');
       t.ok(!readout || alt.includes(readout), `${entry.id}: alt lacks the readout: "${alt}"`);
     });
   });
@@ -417,13 +412,31 @@ async function runPageTests(report) {
     doc.getElementById('yNoPrefix').checked = true;
     win.render();
     t.ok(!ticks().some(s => s.startsWith('$')), 'no dollar ticks once it isn\'t money');
-    originalsOnPage(app).slice(0, 1).forEach(id => {
-      win.selectType(id);
-      t.ok(!ticks().some(s => s.startsWith('$')), `${id} honors it too`);
-      doc.getElementById('yAxisTitleInput').value = 'Hours';
-      win.render();
-      t.ok(axisTitles(preview(app))[1] === 'Hours', `${id} takes an axis title`);
-    });
+  });
+
+  await pageTest('form and preview', 'blank graph paper, drawn by exports.js, takes the same axis boxes as every type', '', '', async (app, t) => {
+    const { doc, win } = app;
+    win.selectType('graph-paper');
+    const ticks = () => [...preview(app).querySelectorAll('.axes text')].map(e => e.textContent).filter(s => /^\D?\d/.test(s));
+    t.ok(ticks().some(s => s.startsWith('$')), 'its own prefix by default');
+    doc.getElementById('xAxisTitleInput').value = 'Hours';
+    doc.getElementById('yNoPrefix').checked = true;
+    win.render();
+    const [x, y] = axisTitles(preview(app).querySelector('svg'));
+    t.ok(x === 'Hours', `x axis says ${x}`);
+    t.ok(y === 'Price', `a blank box keeps its own y title, not ${y}`);
+    t.ok(!ticks().some(s => s.startsWith('$')), 'no prefix once it isn\'t money');
+  });
+
+  await pageTest('form and preview', 'a type can say what its range fields measure, and the next type goes back', FIXTURE, '', async (app, t) => {
+    const { doc, win } = app;
+    const label = id => doc.getElementById(id).textContent;
+    win.selectType('fixture-panels');
+    t.ok(label('lbl-qtyMin') === 'Fixture X Min', `says ${label('lbl-qtyMin')}`);
+    t.ok(label('lbl-priceStep') === 'Fixture Y Tick Step', `says ${label('lbl-priceStep')}`);
+    win.selectType('fixture-market');
+    t.ok(label('lbl-qtyMin') === 'Qty Min', `says ${label('lbl-qtyMin')}`);
+    t.ok(label('lbl-priceStep') === 'Price Tick Step', `says ${label('lbl-priceStep')}`);
   });
 
   await pageTest('form and preview', 'a multi-panel graph gets the full page width, and a single panel goes back', FIXTURE, '', async (app, t) => {
@@ -479,11 +492,10 @@ async function runPageTests(report) {
     t.ok(alt().includes('X axis: Fixture quantity') && alt().includes('Y axis: Fixture price'), `alt lacks the axes: ${alt()}`);
     win.selectType('fixture-panels');
     t.ok(alt().startsWith('Fixture Panels: Market: Firm graph'), `alt: ${alt()}`);
-    const original = originalsOnPage(app).find(id => id === 'quota');
-    if (original) {
-      win.selectType(original);
-      t.ok(alt().includes('Q = 175, P = $7'), `an original type's alt: ${alt()}`);
-    }
+    // A value's own bars, as in Ed = | -3.33 |, aren't the bar between rows
+    t.ok(alt().includes('Size: | 5 |; Midpoint: 5'), `alt: ${alt()}`);
+    const exportAlt = win.eval('EconExports.finishedSVG()').alt;
+    t.ok(exportAlt.includes('Size: | 5 |; Midpoint: 5'), `export alt: ${exportAlt}`);
   });
 
   // ---- Save and share ----
@@ -564,6 +576,38 @@ async function runPageTests(report) {
     t.ok(opened.doc.getElementById('fixture-late').value === 'a', 'and it has a default to go back to');
     opened.frame.remove();
   });
+
+  // The theme lives partly in this browser's storage, so these put back whatever was there
+  const withRememberedTheme = async (theme, run) => {
+    const before = localStorage.getItem('econGraphTheme');
+    localStorage.setItem('econGraphTheme', theme);
+    try { await run(); } finally {
+      if (before === null) localStorage.removeItem('econGraphTheme');
+      else localStorage.setItem('econGraphTheme', before);
+    }
+  };
+  const SUPPLY_COLOR = /#c0392b/i;
+
+  await withRememberedTheme('color', () => pageTest('save and share', 'a link that says black and white changes the graph and its export, not just the dropdown', FIXTURE, '#type=fixture-market&exp-theme=bw', async (app, t) => {
+    t.ok(app.doc.getElementById('exp-theme').value === 'bw', 'the dropdown says so');
+    t.ok(app.win.eval('EconThemes.current()') === 'bw', 'the theme agrees');
+    t.ok(!SUPPLY_COLOR.test(preview(app).outerHTML), 'the preview has no colored curve');
+    t.ok(!SUPPLY_COLOR.test(exportedSvg(app)), 'nor does its export');
+  }));
+
+  await withRememberedTheme('bw', () => pageTest('save and share', 'a link that says color beats black and white remembered from last time', FIXTURE, '#type=fixture-market&exp-theme=color', async (app, t) => {
+    t.ok(app.win.eval('EconThemes.current()') === 'color', 'the theme follows the link');
+    t.ok(SUPPLY_COLOR.test(preview(app).outerHTML), 'the preview is in color');
+    t.ok(localStorage.getItem('econGraphTheme') === 'bw', 'and opening a link doesn\'t change what\'s remembered');
+  }));
+
+  await withRememberedTheme('color', () => pageTest('save and share', 'picking a theme from the dropdown applies it and remembers it', FIXTURE, '', async (app, t) => {
+    const picker = app.doc.getElementById('exp-theme');
+    picker.value = 'bw';
+    picker.dispatchEvent(new app.win.Event('change', { bubbles: true }));
+    t.ok(!SUPPLY_COLOR.test(preview(app).outerHTML), 'the preview changed');
+    t.ok(localStorage.getItem('econGraphTheme') === 'bw', 'it\'s remembered');
+  }));
 
   await pageTest('save and share', 'editing the fragment by hand reopens that graph', FIXTURE, '', async (app, t) => {
     app.win.location.hash = '#type=fixture-kinds&fixture-kinds__top=11';
@@ -689,9 +733,6 @@ async function runPageTests(report) {
 
     const ids = typeIds(app);
     ['supply-demand', 'tax', 'shift', 'fixture-old'].forEach(id => t.ok(!ids.includes(id), `${id} should be gone from the picker`));
-    (win.eval('typeof LEGACY_TYPES') !== 'undefined' ? win.eval('LEGACY_TYPES') : []).forEach(({ id }) => {
-      t.ok(ids.includes(id) === !registry(app).replacementFor(id), `${id} is listed only if nothing replaced it`);
-    });
     t.ok(doc.querySelectorAll('[id="section-fixture-reuse"]').length === 1, 'a type reusing a section id has one form section');
     t.ok(doc.getElementById('section-fixture-reuse').querySelector('[id="fixture-reuse__top"]'), 'and it\'s the registered one');
     t.ok(!doc.getElementById('fixtureReuseOld'), 'the old one is gone');
@@ -712,9 +753,6 @@ async function runPageTests(report) {
     const result = win.runAllTests();
     t.ok(!brokenRows(result).length, `failed: ${brokenRows(result).join(' / ')}`);
     t.ok(result.results.some(r => r.msg.includes('fixture-market')), 'covers the replacement');
-    t.ok(!result.results.some(r => r.msg.includes('Basic S&D')), 'skips the replaced default');
-    t.ok(!result.results.some(r => /^.{1,3}Tax /.test(r.msg)), 'skips other replaced types');
-    t.ok(result.results.some(r => /^\S+ Quota \(defaults\)/.test(r.msg)) === originalsOnPage(app).includes('quota'), 'runs the originals that are left');
     t.ok(doc.getElementById('testResults').textContent.startsWith(`${result.passed}/${result.total} passed`), 'shows on the page');
     t.ok(app.current() === 'fixture-kinds' && preview(app).outerHTML === before, 'and leaves the page as it found it');
 
@@ -729,7 +767,6 @@ async function runPageTests(report) {
   };
 
   await pageTest('replaces', 'a page whose default type was replaced', FIXTURE, '', replacedChecks);
-  await pageTest('replaces', 'the same page once legacy-types.js is gone', `${FIXTURE}&nolegacy=1`, '', replacedChecks);
 
   for (const [hash, want] of [['#type=supply-demand', 'fixture-market'], ['#type=tax', 'fixture-kinds'], ['#type=shift', 'fixture-new'], ['#type=fixture-old', 'fixture-new']]) {
     await pageTest('replaces', `an old link ${hash} opens ${want}`, FIXTURE, hash, async (app, t) => {
@@ -738,7 +775,7 @@ async function runPageTests(report) {
     });
   }
 
-  await pageTest('replaces', 'with registered types only and no fixture, the page still opens', '?nolegacy=1', '', async (app, t) => {
+  await pageTest('replaces', 'with no fixture, the page opens on a real type', '', '', async (app, t) => {
     t.ok(registry(app).get(app.current()), `opened ${app.current()}`);
     t.ok(preview(app).querySelector('.axes'), 'drew');
     t.ok(typeIds(app).length === app.win.pickerEntries().length, 'lists every type');

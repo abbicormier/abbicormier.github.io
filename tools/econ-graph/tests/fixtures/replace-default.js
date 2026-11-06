@@ -78,6 +78,8 @@
 
   // Two panels, each with its own axis titles
   GraphTypes.register(simple('fixture-panels', 'Fixture Panels', 'Ch 5 Elasticity', {
+    rangeLabels: ['Fixture X', 'Fixture Y'],
+    summary(m) { return [['Size', `| ${fmtNum(m.mid)} |`], ['Midpoint', fmtNum(m.mid)]]; },
     panels(v, m) {
       const panel = (title, x, y) => ({
         title,

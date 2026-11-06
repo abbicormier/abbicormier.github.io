@@ -87,14 +87,6 @@
     ],
   });
 
-  // The page opens on the original type, whose button the type above now hides
-  if (typeof document !== 'undefined') {
-    document.addEventListener('DOMContentLoaded', () => {
-      const btn = document.querySelector('.graph-type-btn[data-type="market-equilibrium"]');
-      if (btn && currentType === 'supply-demand') btn.click();
-    });
-  }
-
   // ---- Surplus above equilibrium, shortage below it ----
 
   // What the axes need so a gap shows in full. An unlimited quantity runs to the edge instead.
@@ -103,7 +95,9 @@
   // The price on the axis: its value on a numeric graph, a name on a conceptual one
   function priceTag(svg, p, cfg, text, color) {
     if (cfg.symbolic) {
-      el('text', { x: plotX(cfg.qtyMin, cfg) - 10, y: plotY(p, cfg) + 4, 'text-anchor': 'end', 'font-size': 13, 'font-weight': 'bold', fill: color }, svg).textContent = text;
+      // Both prices can be typed the same, so they stack rather than print one on the other
+      const y = axisLabelSlot('y', plotY(p, cfg), text.length * 9, text);
+      if (y !== null) el('text', { x: plotX(cfg.qtyMin, cfg) - 10, y: y + 4, 'text-anchor': 'end', 'font-size': 13, 'font-weight': 'bold', fill: color }, svg).textContent = text;
     } else {
       drawInterceptLabels(svg, 0, p, cfg, { color, skipX: true });
     }

@@ -69,6 +69,7 @@ const CORE_TESTS = [
         'Entry and Exit': ['Ch 15 Entry and Exit', 'Ch 15', 'Entry and Exit', 'Long run'],
         'Competition and Monopoly': ['Competition and Monopoly', 'Competition and Monopoly (supplement)', 'Supplement', 'supplement: monopoly', 'Monopoly', 'Monopoly demand', 'Ch 14 Competition and Monopoly'],
         'Price Discrimination': ['Ch 16 Price Discrimination', 'Ch 16', 'Price Discrimination'],
+        'Blank Graph Paper': ['Blank Graph Paper', 'graph paper', 'Worksheets'],
         Other: ['Ch 99 Something odd', 'Ch 1 Introduction', 'Ch 8', 'Zebras', '', undefined, null],
       };
       Object.entries(expected).forEach(([name, texts]) => {
@@ -90,7 +91,7 @@ const CORE_TESTS = [
     name: 'the chapters are the ones the course teaches, in teaching order',
     check(t) {
       const names = PICKER_GROUPS.map(g => g.name).join();
-      t.ok(names === 'Demand and Supply,Equilibrium,Consumer Choice,Elasticity,Taxes and Price Controls,Welfare,International Trade,Externalities,Labor,Market Structure,Entry and Exit,Competition and Monopoly,Price Discrimination', names);
+      t.ok(names === 'Demand and Supply,Equilibrium,Consumer Choice,Elasticity,Taxes and Price Controls,Welfare,International Trade,Externalities,Labor,Market Structure,Entry and Exit,Competition and Monopoly,Price Discrimination,Blank Graph Paper', names);
     },
   },
   {

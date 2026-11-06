@@ -32,11 +32,14 @@
   // A change, with its sign spelled out when it is not zero
   const signed = (n, prefix = '') => `${n > 0 ? '+' : n < 0 ? '-' : ''}${prefix}${show(Math.abs(n))}`;
 
+  // As the course writes it: demand in absolute-value bars, supply plain
+  const stated = (e, isDemand = true) => (isDemand ? `Ed = | ${show(e)} |` : `Es = ${show(e)}`);
+
   // The working behind a midpoint elasticity, for the readout
-  function working(q0, p0, q1, p1, e) {
-    if (!finite(e)) return `${show(e)} (${classify(e)})`;
+  function working(q0, p0, q1, p1, e, isDemand = true) {
+    if (!finite(e)) return `${stated(e, isDemand)} (${classify(e)})`;
     const midQ = (q0 + q1) / 2, midP = (p0 + p1) / 2;
-    return `(${show(q1 - q0)}/${show(midQ)}) / (${show(p1 - p0)}/${show(midP)}) = ${show(e)} (${classify(e)})`;
+    return `(${show(q1 - q0)}/${show(midQ)}) / (${show(p1 - p0)}/${show(midP)}) gives ${stated(e, isDemand)} (${classify(e)})`;
   }
 
   // ---- Drawing helpers ----
@@ -128,7 +131,7 @@
           markPoint(start, v.q0, v.p0, cfg, { label: 'A', qLabel: 'Q0', pLabel: 'P0' });
           markSecondPoint(after, v.q0, v.p0, q1, v.p1, cfg);
           panelTitle(answer, title);
-          if (!cfg.symbolic && !Number.isNaN(e)) cornerNote(answer, `E = ${show(e)}`, C.demand);
+          if (!cfg.symbolic && !Number.isNaN(e)) cornerNote(answer, stated(e), C.demand);
         },
       });
       return [panel('Inelastic demand', m.inelastic, v.qInelastic, m.eInelastic), panel('Elastic demand', m.elastic, v.qElastic, m.eElastic)];
@@ -207,7 +210,7 @@
     const isDemand = kind === 'demand';
     const name = isDemand ? 'Demand' : 'Supply';
     const color = isDemand ? C.demand : C.supply;
-    const bar = isDemand ? '|E|' : 'E';
+    const bar = isDemand ? '|Ed|' : 'Es';
 
     return {
       id: `elasticity-four-${kind}`,
@@ -258,13 +261,13 @@
             }
             panelTitle(answer, c.title);
             cornerNote(answer, c.rule, color);
-            if (!cfg.symbolic && !Number.isNaN(c.e) && (c.key === 'inelastic' || c.key === 'elastic')) cornerNote(answer, `E = ${show(c.e)}`, color, 1);
+            if (!cfg.symbolic && !Number.isNaN(c.e) && (c.key === 'inelastic' || c.key === 'elastic')) cornerNote(answer, stated(c.e, isDemand), color, 1);
           },
         }));
       },
 
       summary(m, v) {
-        const rows = m.cases.map(c => [c.title, c.q1 === null || c.q1 === v.q0 ? show(c.e) : working(v.q0, v.p0, c.q1, v.p1, c.e)]);
+        const rows = m.cases.map(c => [c.title, c.q1 === null || c.q1 === v.q0 ? stated(c.e, isDemand) : working(v.q0, v.p0, c.q1, v.p1, c.e, isDemand)]);
         m.warnings.forEach(w => rows.push(['Check the numbers', w]));
         return rows;
       },
@@ -418,19 +421,22 @@
           piece(0, m.pInt, m.mid.q, m.mid.p, C.supply);
           piece(m.mid.q, m.mid.p, m.qInt, 0, C.social);
           const rangeNote = (q, p, text, color) => textBg(ranges, plotX(q, cfg) - 12, plotY(p, cfg) + 14, text, { 'font-size': 14, 'font-weight': 'bold', fill: color, 'text-anchor': 'end' });
-          rangeNote(m.qInt * 0.3, m.pInt * 0.7, 'Elastic: |E| > 1', C.supply);
-          rangeNote(m.qInt * 0.72, m.pInt * 0.28, 'Inelastic: |E| < 1', C.social);
+          rangeNote(m.qInt * 0.3, m.pInt * 0.7, 'Elastic: |Ed| > 1', C.supply);
+          rangeNote(m.qInt * 0.72, m.pInt * 0.28, 'Inelastic: |Ed| < 1', C.social);
 
           // Below and left of the point, because a segment's label can sit above and right of it
           markPoint(middle, m.mid.q, m.mid.p, cfg, { qLabel: 'Qm', pLabel: 'Pm' });
-          textBg(middle, plotX(m.mid.q, cfg) - 12, plotY(m.mid.p, cfg) + 20, 'Midpoint: |E| = 1', { 'font-size': 14, 'font-weight': 'bold', fill: C.ink, 'text-anchor': 'end' });
+          textBg(middle, plotX(m.mid.q, cfg) - 12, plotY(m.mid.p, cfg) + 20, 'Midpoint: |Ed| = 1', { 'font-size': 14, 'font-weight': 'bold', fill: C.ink, 'text-anchor': 'end' });
 
           m.segments.forEach(s => {
             markPoint(ends, s.qa, s.pa, cfg, { qLabel: `Q${s.i}`, pLabel: `P${s.i}`, color: C.ink });
             if (Number.isNaN(s.e)) return;
             markPoint(ends, s.qb, s.pb, cfg, { qLabel: `Q${s.i}'`, pLabel: `P${s.i}'`, color: C.ink });
-            const text = cfg.symbolic ? `Segment ${s.i}: ${s.kind}` : `Segment ${s.i}: E = ${show(s.e)}, ${s.kind}`;
-            textBg(answers, plotX((s.qa + s.qb) / 2, cfg) + 18, plotY((s.pa + s.pb) / 2, cfg) - 14, text, { 'font-size': 13, 'font-weight': 'bold', fill: C.ink });
+            const text = cfg.symbolic ? `Segment ${s.i}: ${s.kind}` : `Segment ${s.i}: ${stated(s.e)}, ${s.kind}`;
+            // Near the right edge the label ends at the plot's edge rather than running past it
+            const x = plotX((s.qa + s.qb) / 2, cfg) + 18;
+            const fits = x + estimateWidth(text, 13, true) <= W - PAD.right;
+            textBg(answers, fits ? x : W - PAD.right - 4, plotY((s.pa + s.pb) / 2, cfg) - 14, text, { 'font-size': 13, 'font-weight': 'bold', fill: C.ink, 'text-anchor': fits ? 'start' : 'end' });
           });
         },
       }];
@@ -815,7 +821,7 @@
     summary(m, v) {
       if (!m.valid) return [['Market', 'Enter a positive starting quantity']];
       const line = r => (r.eq
-        ? `new Q = ${show(r.eq.q)}, new P = ${v.pricePrefix}${show(r.eq.p)}; quantity ${signed(r.dq)}, price ${signed(r.dp, v.pricePrefix)}; midpoint E = ${show(r.es)}`
+        ? `new Q = ${show(r.eq.q)}, new P = ${v.pricePrefix}${show(r.eq.p)}; quantity ${signed(r.dq)}, price ${signed(r.dp, v.pricePrefix)}; midpoint ${stated(r.es, false)}`
         : 'the curves meet off the axes, so there is no market at a positive price and quantity');
       return [['Inelastic supply', line(m.inelastic)], ['Elastic supply', line(m.elastic)]];
     },

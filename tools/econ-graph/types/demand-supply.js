@@ -479,15 +479,22 @@ const DemandSupplyKit = (() => {
               panelNote(units, isDemand ? 'Every unit is worth the same here' : 'Every unit costs the same here', s.color);
             }
             drawHLine(priceLine, v.price, cfg, C.policy, cfg.symbolic ? 'Price' : `Price = ${v.pricePrefix}${fmtNum(v.price)}`);
+            // Under the curve, a unit's bar runs through almost any spot. The corner above the curve is always open.
+            const noteStyle = { 'font-size': 12, 'font-weight': 'bold', fill: C.social };
+            const cornerNote = text => textBg(stop, isDemand ? W - PAD.right - 6 : PAD.left + 12, PAD.top + 44, text, { ...noteStyle, 'text-anchor': isDemand ? 'end' : 'start' });
             if (m.crossQ !== null && m.count > 0) {
               point(stop, m.crossQ, v.price, cfg, { pLabel: 'P', color: C.social });
               if (cfg.symbolic) el('text', { x: plotX(m.crossQ, cfg), y: y0 + 36, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 'bold', fill: C.social }, stop).textContent = 'Q*';
               const stopAt = cfg.symbolic ? 'Stop at Q*' : `Stop at ${m.count} ${m.count === 1 ? 'unit' : 'units'}`;
               const why = m.exact ? `${mg.short} = price` : `the next unit ${isDemand ? 'is worth less' : 'costs more'}`;
-              sideText(stop, plotX(m.crossQ, cfg), plotY(v.price, cfg) - 12, `${stopAt}: ${why}`, cfg.symbolic ? 42 : 28, !isDemand, { 'font-size': 12, 'font-weight': 'bold', fill: C.social });
+              const text = `${stopAt}: ${why}`, x = plotX(m.crossQ, cfg), gap = cfg.symbolic ? 42 : 28;
+              const width = text.length * noteStyle['font-size'] * 0.62;
+              const fits = isDemand ? x + gap + width <= W - PAD.right : x - gap - width >= PAD.left;
+              if (fits) sideText(stop, x, plotY(v.price, cfg) - 12, text, gap, !isDemand, noteStyle);
+              else cornerNote(text);
             } else if (m.count === 0) {
-              const text = isDemand ? 'Worth less than the price: buys nothing' : 'Costs more than the price: sells nothing';
-              textBg(stop, (PAD.left + W - PAD.right) / 2, plotY(v.price, cfg) + 18, text, { 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 'bold', fill: C.social });
+              if (isDemand) textBg(stop, (PAD.left + W - PAD.right) / 2, plotY(v.price, cfg) + 18, 'Worth less than the price: buys nothing', { ...noteStyle, 'text-anchor': 'middle' });
+              else cornerNote('Costs more than the price: sells nothing');
             }
           },
         }];

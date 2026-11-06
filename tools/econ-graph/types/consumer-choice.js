@@ -448,6 +448,7 @@
     id: 'budget-line',
     label: 'Budget Line',
     group: 'Consumer Choice',
+    rangeLabels: ['Good X', 'Good Y'],
     replaces: 'budget',
     usesLabels: false,
     steps: ['Prices, income and bundles', 'Budget line', 'Price or income change'],
@@ -710,6 +711,7 @@
     id: 'indifference-map',
     label: 'Indifference Map',
     group: 'Consumer Choice',
+    rangeLabels: ['Good X', 'Good Y'],
     usesLabels: false,
     steps: ['Bundles', 'Indifference curves', 'Direction of preference'],
     questionStep: 1,
@@ -862,6 +864,7 @@
     id: 'consumer-optimum',
     label: 'Consumer Optimum',
     group: 'Consumer Choice',
+    rangeLabels: ['Good X', 'Good Y'],
     usesLabels: false,
     steps: ['Budget line', 'Three indifference curves', 'Optimum'],
     questionStep: 2,
@@ -1560,6 +1563,7 @@
     id: 'demand-derivation',
     label: 'Deriving Demand',
     group: 'Consumer Choice',
+    rangeLabels: ['Good X', 'Good Y'],
     usesLabels: false,
     cols: 1,
     steps: ['Budget lines at two prices', 'Best bundle at each price', 'Matching points on the demand graph', 'Demand curve'],
@@ -1670,7 +1674,7 @@
       else if (m.first.ok && m.second.ok) {
         const lawHolds = (m.p1 < m.p0) === (m.second.x > m.first.x);
         rows.push(['Demand', lawHolds ? 'Quantity moves opposite to price' : 'Quantity does not respond between these two prices']);
-        rows.push(['Midpoint elasticity', show(m.elasticity)]);
+        rows.push(['Midpoint elasticity', `Ed = | ${show(m.elasticity)} |`]);
       }
       return rows;
     },

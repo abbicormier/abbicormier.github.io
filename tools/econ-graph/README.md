@@ -5,11 +5,11 @@ this folder with plain `<script>` tags, in the order listed at the bottom of tha
 
 | File | What it holds |
 |---|---|
-| `engine.js` | Coordinates, line math, axes, curves, labels, and the original `autoRange` and `getConfig` |
-| `registry.js` | `GraphTypes`, the shared colors and regions, the chapter list, link encoding, and helpers for registered types |
-| `legacy-types.js` | The ten original graph types, whose forms are written by hand in the HTML. Goes away once all ten are replaced |
-| `types/*.js` | Registered graph types, one family per file |
-| `exports.js`, `themes.js` | PNG, SVG, PPTX, clipboard, and print themes |
+| `engine.js` | Coordinates, line math, axes, curves, labels, and `getConfig` |
+| `registry.js` | `GraphTypes`, the shared colors and regions, the chapter list, link encoding, and helpers for graph types |
+| `types/*.js` | The graph types, one family per file |
+| `exports.js` | `EconExports`: PNG, SVG, PowerPoint, TikZ, clipboard, the deck builder, and the drawing of blank graph paper |
+| `themes.js` | `EconThemes`: the color, black and white, and slides themes |
 | `ui.js` | Page wiring: the type picker, the form, the preview, and save and share |
 | `debug.js` | The debug overlay |
 | `layout-tests.js` | `LayoutChecks`, which `tests/index.html` shares, and the "Run Auto-Tests" button |
@@ -28,9 +28,10 @@ GraphTypes.register({
   id: 'my-graph',            // unique; also used in the form field ids
   label: 'My Graph',         // button text
   group: 'Ch 7 Welfare',     // the chapter it's listed under; see "The type picker"
-  replaces: 'tax',           // hides this original type's button; do everything it did first
+  replaces: 'tax',           // an id this type took over: its button goes, and links to it open this type
   usesSD: true,              // show the shared S0/D0 inputs; v.supply and v.demand are then lines
   usesLabels: true,          // show Good Name, Quantity Unit, Price Prefix (default true)
+  rangeLabels: ['Good X', 'Good Y'],  // what the manual axis fields call each axis (default Qty, Price)
   cols: 2,                   // panels per row (default: all panels in one row)
   steps: ['Market', 'Tax'],  // build steps; adds the Answer Key/Question toggle and a step picker
   questionStep: 1,           // last step shown in Question mode (default 1)
@@ -119,7 +120,7 @@ order they were registered.
 ## Save and share
 
 The address bar always holds a link to the graph on screen, and an untouched page keeps its plain
-URL. The fragment is readable: `#type=tax&taxAmt=2.5&showGrid=1`. It can be written by hand, and
+URL. The fragment is readable: `#type=tax-welfare&tax-welfare__amt=2.5&showGrid=1`. It can be written by hand, and
 anything left out takes its default. Copy link and Save file record every field that affects the
 graph, so a later change to a default doesn't change an old link. A saved file is the same state
 as JSON. Links to a replaced type's id open its replacement, but the replaced type's old field names
@@ -129,13 +130,16 @@ A link or file is outside input. Fields are only ever set on existing form contr
 accept their own options, and values reach the SVG as text. Keep it that way: never put a field's
 value into `innerHTML`.
 
-## Removing `legacy-types.js`
+## Exports and themes
 
-Once every original type is replaced, delete the file and its `<script>` tag in the page. Nothing
-else depends on it: `buildSVG`, the picker, and "Run Auto-Tests" all check whether `LEGACY_TYPES`
-exists, and the tests cover the page without it. The hand-written `section-*` blocks in the page's
-form become dead markup at that point and can go too, along with `autoRange`, the budget and
-cost-curve branches of `getConfig`, `updateCCPresets`, and the `tests` list in `runAllTests`.
+Every export goes through the theme in the export panel. Its dropdown is the source of truth once
+it's on the page, so a link or saved file that sets it takes effect. The browser remembers the last
+theme picked from it, and opening a link doesn't change that. A theme rewrites the finished SVG, so
+types need no code for it, as long as they follow rules 4 and 5. Custom drawing should also keep
+`class="grid"` and `class="axes"` on those groups, because PowerPoint and TikZ grouping read them.
+
+Blank graph paper is defined in `types/worksheets.js`, but the page draws it through `buildPaper` in
+`exports.js`, because its sheet is sized in real inches.
 
 ## Testing
 
@@ -164,11 +168,10 @@ or the tests may run against stale code. It runs:
 - planted problems that prove those checks can fail
 - the real page in a frame (`app-frame.html`), with and without the hand-written types in
   `tests/fixtures/`: the picker, the form order, axis titles, phone layout, labels, the keyboard,
-  links and files, and a page whose default type was replaced or whose `legacy-types.js` is gone.
-  These don't name real types, so they keep working as types come and go. A failure in a type's
+  links and files, print themes, and a page whose default type was replaced. Nearly all of these
+  avoid naming real types, so they keep working as types come and go. A failure in a type's
   own layout shows in that type's row, not here.
 - `run.js`'s own source in a Worker with stand-ins for Node's modules (`run-in-worker.js`), for
   machines without Node. That catches a script that needs the page, but it isn't the same as Node.
 
-The main page's "Run Auto-Tests" button runs `LayoutChecks` on every registered type, and the
-original checks on whichever original types are left.
+The main page's "Run Auto-Tests" button runs `LayoutChecks` on every type.
