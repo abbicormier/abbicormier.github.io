@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Site icons. Declared explicitly because this page is a static file and does not
+     go through _includes/head.html. Keep the ?v= in step with _includes/head.html. -->
+<link rel="icon" href="/favicon.ico?v=isu-2026c" sizes="any">
+<link rel="icon" type="image/svg+xml" href="/images/favicon.svg?v=isu-2026c">
+<link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32.png?v=isu-2026c">
+<link rel="apple-touch-icon" href="/images/apple-touch-icon.png?v=isu-2026c">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Before and After &middot; BA 3316</title>
+<meta name="description" content="BA 3316 in-class tool, Idaho State University, Fall 2026. Difference in differences on Kentucky's 1980 workers' comp benefit increase: three ways to compare, what parallel trends assumes, what breaks it, and the DiD regression as stacked blocks.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Serif:wght@600;700&display=swap">
+<style>
+/* Layout: projector-first board, same family as Just Under, Just Over. Plot left, readout right, runs below.
+   Red = high earners (the group the raise reached), blue = low earners (no change), dashed = what we never see. */
+:root {
+  --paper: #FBFAF8;
+  --panel: #F2EFEC;
+  --ink: #1F1B18;
+  --muted: #625B55;
+  --rule: #DEDAD5;
+  --accent: #B82B00;
+  --treat: #B82B00;
+  --ctrl: #1F6FA8;
+  --cf: #8A817A;
+  --est: #3D4F63;
+  --blk-base: #CFC8C1;
+  --blk-head: #E9A68C;
+  --blk-bump: #8FB6D6;
+  --font-display: "IBM Plex Serif", Georgia, "Times New Roman", serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-num: "IBM Plex Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #191614; --panel: #24201D; --ink: #F1ECE7; --muted: #ADA49C; --rule: #3B3430;
+    --accent: #F4875F; --treat: #F4875F; --ctrl: #7FB8E6; --cf: #9C948D; --est: #C5D3E0;
+    --blk-base: #4A433E; --blk-head: #8C4A33; --blk-bump: #35597A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #191614; --panel: #24201D; --ink: #F1ECE7; --muted: #ADA49C; --rule: #3B3430;
+  --accent: #F4875F; --treat: #F4875F; --ctrl: #7FB8E6; --cf: #9C948D; --est: #C5D3E0;
+  --blk-base: #4A433E; --blk-head: #8C4A33; --blk-bump: #35597A;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-body); font-size: 1rem; line-height: 1.45; }
+.wrap { max-width: 88rem; margin: 0 auto; padding-inline: clamp(16px, 3vw, 40px); padding-block: 1.25rem 2rem; display: grid; gap: 1rem; }
+header { display: grid; gap: 0.2rem; }
+.eyebrow { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1 { font-family: var(--font-display); font-size: clamp(1.9rem, 4vw, 3rem); line-height: 1.05; margin: 0; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); font-size: clamp(1rem, 1.6vw, 1.25rem); max-width: 72ch; }
+.row { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.steps { border-bottom: 2px solid var(--rule); padding-bottom: 0.6rem; }
+.steps button { font-size: 1.05rem; }
+.under { justify-content: space-between; gap: 0.6rem 1rem; }
+.ctl-label { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); margin-right: 0.15rem; }
+.sep { width: 1px; align-self: stretch; background: var(--rule); margin: 0 0.35rem; }
+button { font: inherit; font-size: 0.95rem; font-weight: 600; padding: 0.55rem 0.85rem; border-radius: 7px; border: 1.5px solid var(--rule); background: var(--paper); color: var(--ink); cursor: pointer; }
+button:hover { border-color: var(--muted); }
+button:focus-visible { outline: 3px solid var(--ctrl); outline-offset: 2px; }
+button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.board { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); gap: clamp(1rem, 2vw, 2rem); align-items: start; }
+@media (max-width: 860px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.pane { display: grid; gap: 0.6rem; min-width: 0; }
+svg { width: 100%; height: auto; display: block; }
+.legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; font-size: 0.95rem; color: var(--muted); }
+.key { display: inline-flex; align-items: center; gap: 0.4rem; }
+.swatch { width: 0.85rem; height: 0.85rem; border-radius: 50%; display: inline-block; }
+.swatch.line { width: 1.4rem; height: 0; border-radius: 0; border-top: 3px dashed var(--est); }
+.swatch.dash { width: 1.4rem; height: 0; border-radius: 0; border-top: 3px dashed var(--treat); }
+.score { background: var(--panel); border-radius: 10px; padding: clamp(1rem, 2vw, 1.5rem); display: grid; gap: 1rem; min-width: 0; }
+.label { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+.metric { display: grid; gap: 0.25rem; }
+.eqn { font-family: var(--font-num); font-size: clamp(0.95rem, 1.5vw, 1.15rem); font-weight: 500; overflow-wrap: anywhere; line-height: 1.5; }
+.big { font-family: var(--font-num); font-weight: 600; font-size: clamp(2.4rem, 5vw, 3.8rem); line-height: 1; font-variant-numeric: tabular-nums; color: var(--est); }
+.big.mid { font-size: clamp(1.8rem, 3.6vw, 2.6rem); }
+.t { color: var(--treat); font-weight: 600; } .c { color: var(--ctrl); font-weight: 600; } .s { color: var(--ink); font-weight: 600; }
+.hide { color: var(--muted); }
+.note { margin: 0; font-size: 1.02rem; max-width: 48ch; }
+.tbl { border-collapse: collapse; font-family: var(--font-num); font-size: clamp(1rem, 1.6vw, 1.25rem); font-variant-numeric: tabular-nums; width: 100%; }
+.tbl th, .tbl td { padding: 0.35rem 0.5rem; text-align: right; border-bottom: 1px solid var(--rule); }
+.tbl th { font-family: var(--font-body); font-size: 0.85rem; font-weight: 600; letter-spacing: 0.04em; color: var(--muted); }
+.tbl th:first-child, .tbl td:first-child { text-align: left; font-family: var(--font-body); }
+.hist { display: grid; gap: 0.4rem; border-top: 2px solid var(--rule); padding-top: 0.8rem; }
+.foot { margin: 0; font-size: 0.85rem; color: var(--muted); }
+.grid line { stroke: var(--rule); stroke-width: 1; }
+.axis line { stroke: var(--muted); stroke-width: 1.4; }
+.tick { fill: var(--muted); font-family: var(--font-body); font-size: 16px; }
+.axis-title { fill: var(--ink); font-family: var(--font-body); font-size: 18px; font-weight: 600; }
+.cut { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 7 6; }
+.pt-t { fill: var(--treat); } .pt-c { fill: var(--ctrl); }
+.ln-t { stroke: var(--treat); stroke-width: 4; fill: none; stroke-linecap: round; }
+.ln-c { stroke: var(--ctrl); stroke-width: 4; fill: none; stroke-linecap: round; }
+.ln-cf { stroke: var(--treat); stroke-width: 3; fill: none; stroke-dasharray: 9 7; }
+.ln-pt { stroke: var(--est); stroke-width: 3.5; fill: none; stroke-dasharray: 3 8; stroke-linecap: round; }
+.ln-carry { stroke: var(--treat); stroke-width: 2.5; stroke-dasharray: 2 7; stroke-linecap: round; opacity: 0.6; }
+.br { stroke: var(--est); stroke-width: 3; }
+.br-sb { stroke: var(--ink); stroke-width: 3; }
+.br-att { stroke: var(--treat); stroke-width: 4; }
+.lab { font-family: var(--font-num); font-size: 16px; font-weight: 600; paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; }
+.lab-name { font-family: var(--font-body); font-size: 15px; font-weight: 600; paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; }
+.h-dot { fill: var(--est); }
+.h-mean { stroke: var(--est); stroke-width: 3; }
+.h-ate { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 7 5; }
+.h-row { fill: var(--ink); font-family: var(--font-body); font-size: 19px; font-weight: 600; }
+.blk-base { fill: var(--blk-base); } .blk-head { fill: var(--blk-head); } .blk-bump { fill: var(--blk-bump); } .blk-extra { fill: var(--treat); }
+.blk-edge { fill: none; stroke: var(--paper); stroke-width: 2; }
+.bar-name { fill: var(--ink); font-family: var(--font-body); font-size: 17px; font-weight: 600; }
+.lead { stroke: var(--muted); stroke-width: 1.5; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <span class="eyebrow">BA 3316 · Difference in Differences</span>
+    <h1>Before and after</h1>
+    <p class="lede">In 1980 Kentucky raised the most an injured worker could collect each week. Only high earners had been held down by the old cap, so only they got more. Did bigger checks keep them out of work longer?</p>
+  </header>
+
+  <div class="row steps" role="group" aria-label="Choose a step">
+    <button type="button" id="s1" aria-pressed="true">1. Four averages (real data)</button>
+    <button type="button" id="s2" aria-pressed="false">2. What we never see</button>
+    <button type="button" id="s3" aria-pressed="false">3. Trends that aren't parallel</button>
+    <button type="button" id="s4" aria-pressed="false">4. The regression as blocks</button>
+  </div>
+
+  <section class="board">
+    <div class="pane">
+      <svg id="plot" viewBox="0 0 900 520" role="img" aria-label="Average outcome for high and low earners, before and after the benefit increase"></svg>
+      <div class="row" id="ctl1" role="group" aria-label="Which comparison">
+        <span class="ctl-label">Compare</span>
+        <button type="button" id="v-four" aria-pressed="true">Four averages</button>
+        <button type="button" id="v-a" aria-pressed="false">After − before</button>
+        <button type="button" id="v-b" aria-pressed="false">High − low</button>
+        <button type="button" id="v-dd" aria-pressed="false">Difference in differences</button>
+      </div>
+      <div class="row under" id="ctl2" hidden>
+        <div class="legend" id="legend"></div>
+        <div class="row">
+          <button type="button" id="god" aria-pressed="false">Show what we never see</button>
+          <button type="button" id="run1">Draw another sample</button>
+          <button type="button" id="run50">Draw 50 samples</button>
+        </div>
+      </div>
+      <div class="row under" id="ctl4" hidden>
+        <div class="row" role="group" aria-label="Build the bars">
+          <span class="ctl-label">Build</span>
+          <button type="button" id="b1" aria-pressed="true">Base</button>
+          <button type="button" id="b2" aria-pressed="false">+ Group gap</button>
+          <button type="button" id="b3" aria-pressed="false">+ After bump</button>
+          <button type="button" id="b4" aria-pressed="false">+ Extra block</button>
+        </div>
+        <div class="row" role="group" aria-label="Which numbers">
+          <span class="ctl-label">Numbers</span>
+          <button type="button" id="n-ky" aria-pressed="true">Kentucky</button>
+          <button type="button" id="n-mu" aria-pressed="false">Made-up</button>
+        </div>
+      </div>
+    </div>
+    <aside class="score" id="score" aria-live="polite"></aside>
+  </section>
+
+  <section class="hist" id="hist-wrap" hidden>
+    <div class="row under">
+      <span class="label">Every sample so far: the same made-up state, new workers each time</span>
+      <button type="button" id="clear">Clear samples</button>
+    </div>
+    <svg id="hist" viewBox="0 0 1200 278" role="img" aria-label="Dot plot of the estimated effect from every sample"></svg>
+  </section>
+
+  <p class="foot" id="foot"></p>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var NS = "http://www.w3.org/2000/svg";
+  var $ = function (id) { return document.getElementById(id); };
+
+  // Step 1: Meyer, Viscusi and Durbin (1995), Kentucky, from the wooldridge package's injury data (ky == 1, 5,626
+  // claims). Outcome: ldurat, the log of weeks on benefits. For each group-period cell: n, mean, and the sum of squared
+  // deviations from the cell mean. The DiD regression on the four cell dummies is saturated, so its coefficients are
+  // differences of these means and its HC1 robust SE is sqrt(sum(ssr / n^2) * N / (N - 4)); both match R's
+  // lm(ldurat ~ afchnge + highearn + afhigh) with sandwich::vcovHC(type = "HC1").
+  var KY = {
+    lb: { n: 1705, m: 1.12561540876, ssr: 2549.09830438 },  // low earners, before
+    la: { n: 1527, m: 1.13327272148, ssr: 2473.43115280 },  // low earners, after
+    hb: { n: 1233, m: 1.38209394034, ssr: 2078.55818429 },  // high earners, before
+    ha: { n: 1161, m: 1.58035245371, ssr: 1954.84685500 }   // high earners, after
+  };
+  var KN = KY.lb.n + KY.la.n + KY.hb.n + KY.ha.n;
+  var K = {
+    mu: KY.lb.m, gam: KY.hb.m - KY.lb.m, eta: KY.la.m - KY.lb.m,
+    A: KY.ha.m - KY.hb.m, B: KY.ha.m - KY.la.m,
+    dd: (KY.ha.m - KY.hb.m) - (KY.la.m - KY.lb.m)
+  };
+  K.se = Math.sqrt((KY.lb.ssr / (KY.lb.n * KY.lb.n) + KY.la.ssr / (KY.la.n * KY.la.n) +
+                    KY.hb.ssr / (KY.hb.n * KY.hb.n) + KY.ha.ssr / (KY.ha.n * KY.ha.n)) * KN / (KN - 4));
+
+  // Steps 2 and 3: a made-up state that raises benefits for high earners only. Outcome: weeks off work.
+  // Low earners before: MU weeks. High earners take GAM more weeks even before (the group gap). Everyone's weeks
+  // rise ETA from before to after (a common trend). The raise adds ATT weeks for high earners after: the true effect.
+  // Step 3: without the raise, high earners' weeks would have risen EXTRA more than low earners' (trends not parallel).
+  var MU = 10, GAM = 3, ETA = 1, ATT = 2, EXTRA = 2, NW = 150, SD = 3;
+  function y0(g, t, st) { return MU + GAM * g + ETA * t + (st === 3 && g === 1 ? EXTRA * t : 0); }
+  function y1(g, t, st) { return y0(g, t, st) + (g === 1 && t === 1 ? ATT : 0); }
+
+  var seed = 1980;
+  function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+  function gauss() { var u = 0, v = 0; while (u === 0) u = rnd(); v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+  function mean(a) { var s = 0; for (var q = 0; q < a.length; q++) s += a[q]; return s / a.length; }
+
+  // ---- state ----------------------------------------------------------------------------------------------------------
+  var step = 1, view = "four", god = false, build = 1, nums = "ky";
+  var cur = { 2: null, 3: null }, runs = { 2: [], 3: [] };
+  function drawSample(st) {
+    // NW made-up workers in each group and period; each cell's average is what we see.
+    var cell = function (g, t) { var s = 0; for (var i = 0; i < NW; i++) s += y1(g, t, st) + SD * gauss(); return s / NW; };
+    var c = { lb: cell(0, 0), la: cell(0, 1), hb: cell(1, 0), ha: cell(1, 1) };
+    c.est = (c.ha - c.hb) - (c.la - c.lb);
+    return c;
+  }
+  function runOnce() { var s = drawSample(step); runs[step].push(s); cur[step] = s; }
+
+  function el(tag, attrs, parent, text) {
+    var e = document.createElementNS(NS, tag);
+    for (var k2 in attrs) e.setAttribute(k2, attrs[k2]);
+    if (text != null) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function sgn(v, d) { var r = Math.abs(v).toFixed(d); return (Number(r) === 0 ? "" : v < 0 ? "−" : "+") + r; }
+  function fx(v, d) { return (v < 0 ? "−" : "") + Math.abs(v).toFixed(d); }
+
+  // ---- the before/after plot (steps 1 to 3) ---------------------------------------------------------------------------
+  function drawLines() {
+    var svg = $("plot");
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var W = 900, H = 520, M = { l: 80, r: 250, t: 30, b: 64 };
+    var real = step === 1, YR = real ? [1.0, 1.7] : [8, 20], tstep = real ? 0.1 : 2;
+    var XB = M.l + 90, XA = W - M.r - 60;
+    var sy = function (v) { return H - M.b - (v - YR[0]) / (YR[1] - YR[0]) * (H - M.t - M.b); };
+    var gr = el("g", { "class": "grid" }, svg), ax = el("g", { "class": "axis" }, svg);
+    for (var t = YR[0]; t <= YR[1] + 1e-9; t += tstep) {
+      el("line", { x1: M.l, x2: W - M.r + 40, y1: sy(t), y2: sy(t) }, gr);
+      el("text", { x: M.l - 10, y: sy(t) + 6, "text-anchor": "end", "class": "tick" }, ax, real ? t.toFixed(1) : String(t));
+    }
+    el("line", { x1: M.l, x2: W - M.r + 40, y1: H - M.b, y2: H - M.b }, ax);
+    el("line", { x1: M.l, x2: M.l, y1: M.t, y2: H - M.b }, ax);
+    el("text", { x: XB, y: H - M.b + 28, "text-anchor": "middle", "class": "tick" }, ax, real ? "Before the 1980 raise" : "Before");
+    el("text", { x: XA, y: H - M.b + 28, "text-anchor": "middle", "class": "tick" }, ax, real ? "After" : "After");
+    el("text", { x: 22, y: (M.t + H - M.b) / 2, "text-anchor": "middle", "class": "axis-title",
+      transform: "rotate(-90 22 " + (M.t + H - M.b) / 2 + ")" }, ax, real ? "Average log weeks on benefits" : "Average weeks off work (made up)");
+
+    var under = el("g", {}, svg), over = el("g", {}, svg), labs = el("g", {}, svg);
+    var c = real ? { lb: KY.lb.m, la: KY.la.m, hb: KY.hb.m, ha: KY.ha.m } : cur[step];
+    var d = real ? 2 : 1;
+    var vbr = function (x, v0, v1, cls) {
+      el("line", { x1: x, x2: x, y1: sy(v0), y2: sy(v1), "class": cls }, over);
+      [v0, v1].forEach(function (v) { el("line", { x1: x - 6, x2: x + 6, y1: sy(v), y2: sy(v), "class": cls }, over); });
+    };
+    var label = function (x, y, name, value, color, anchor) {
+      el("text", { x: x, y: y - 3, "class": "lab-name", fill: color, "text-anchor": anchor || "start" }, labs, name);
+      if (value != null) el("text", { x: x, y: y + 16, "class": "lab", fill: color, "text-anchor": anchor || "start" }, labs, value);
+    };
+
+    // The parallel-trends line: start at high earners' before average and move by low earners' change.
+    var ptEnd = c.hb + (c.la - c.lb);
+    var showPT = (real && view === "dd") || !real;
+    if (showPT) el("line", { x1: XB, x2: XA, y1: sy(c.hb), y2: sy(ptEnd), "class": "ln-pt" }, under);
+    if (real && view === "a") el("line", { x1: XB, x2: XA + 20, y1: sy(c.hb), y2: sy(c.hb), "class": "ln-carry" }, under);
+
+    // What we never see (steps 2 and 3): high earners' path without the raise.
+    if (!real && god) {
+      el("line", { x1: XB, x2: XA, y1: sy(y0(1, 0, step)), y2: sy(y0(1, 1, step)), "class": "ln-cf" }, under);
+      // Right of the after dot, under the brackets (which never reach below MU + GAM + ETA), clear of the rising lines.
+      label(XA + 28, sy(MU + GAM + ETA) + 36, "high earners without the raise", "(never seen) " + y0(1, 1, step), "var(--treat)");
+    }
+
+    el("line", { x1: XB, x2: XA, y1: sy(c.lb), y2: sy(c.la), "class": "ln-c" }, over);
+    el("line", { x1: XB, x2: XA, y1: sy(c.hb), y2: sy(c.ha), "class": "ln-t" }, over);
+    [["lb", XB, "pt-c"], ["la", XA, "pt-c"], ["hb", XB, "pt-t"], ["ha", XA, "pt-t"]].forEach(function (p) {
+      el("circle", { cx: p[1], cy: sy(c[p[0]]), r: 9, "class": p[2] }, over);
+    });
+    // Group names sit left of the before dots; cell values sit beside each dot.
+    el("text", { x: XB - 16, y: sy(c.hb) + 5, "text-anchor": "end", "class": "lab", fill: "var(--treat)" }, labs, c.hb.toFixed(real ? 3 : 1));
+    el("text", { x: XB - 16, y: sy(c.lb) + 5, "text-anchor": "end", "class": "lab", fill: "var(--ctrl)" }, labs, c.lb.toFixed(real ? 3 : 1));
+    el("text", { x: XB + 14, y: sy(c.hb) + 32, "class": "lab-name", fill: "var(--treat)" }, labs, real ? "High earners (the raise reached them)" : "High earners");
+    el("text", { x: XB + 14, y: sy(c.lb) + 30, "class": "lab-name", fill: "var(--ctrl)" }, labs, real ? "Low earners (no change)" : "Low earners");
+
+    var xr = XA + 14;
+    // After values sit above the high-earner dot and below the low-earner dot, clear of the lines and brackets.
+    el("text", { x: XA, y: sy(c.ha) - 18, "text-anchor": "middle", "class": "lab", fill: "var(--treat)" }, labs, c.ha.toFixed(real ? 3 : 1));
+    el("text", { x: XA, y: sy(c.la) + 32, "text-anchor": "middle", "class": "lab", fill: "var(--ctrl)" }, labs, c.la.toFixed(real ? 3 : 1));
+    var ptLabel = function () {
+      el("text", { x: xr + 14, y: sy(ptEnd) + 30, "class": "lab-name", fill: "var(--est)" }, labs, "parallel trends");
+      el("text", { x: xr + 14, y: sy(ptEnd) + 49, "class": "lab-name", fill: "var(--est)" }, labs, "draws this line");
+    };
+    if (real) {
+      if (view === "a") { vbr(xr, c.hb, c.ha, "br"); label(xr + 14, (sy(c.hb) + sy(c.ha)) / 2, "after − before", sgn(K.A, d), "var(--est)"); }
+      if (view === "b") { vbr(xr, c.la, c.ha, "br"); label(xr + 14, (sy(c.la) + sy(c.ha)) / 2, "high − low, after", sgn(K.B, d), "var(--est)"); }
+      if (view === "dd") {
+        vbr(xr, ptEnd, c.ha, "br");
+        label(xr + 14, (sy(ptEnd) + sy(c.ha)) / 2 - 6, "estimated effect", sgn(K.dd, d), "var(--est)");
+        ptLabel();
+      }
+    } else {
+      if (!god) {
+        vbr(xr, ptEnd, c.ha, "br");
+        label(xr + 14, (sy(ptEnd) + sy(c.ha)) / 2 - 6, "our estimate", sgn(c.est, 1), "var(--est)");
+        ptLabel();
+      } else {
+        // God's-eye view: the true effect between the true y1 and the true y0 for high earners after.
+        vbr(xr, y0(1, 1, step), y1(1, 1, step), "br-att");
+        label(xr + 14, (sy(y0(1, 1, step)) + sy(y1(1, 1, step))) / 2 - 4, "true effect (ATT)", sgn(ATT, 0), "var(--treat)");
+        if (step === 3) {
+          var e0 = y0(1, 1, 2);  // where parallel trends says high earners would be, in expectation
+          vbr(xr + 46, e0, y0(1, 1, 3), "br-sb");
+          el("text", { x: xr + 58, y: (sy(e0) + sy(y0(1, 1, 3))) / 2 + 6, "class": "lab-name", fill: "var(--ink)" }, labs, "bias " + sgn(EXTRA, 0));
+        }
+      }
+    }
+  }
+
+  // ---- the blocks (step 4) --------------------------------------------------------------------------------------------
+  function blockNums() {
+    return nums === "ky" ? { mu: K.mu, gam: K.gam, eta: K.eta, dd: K.dd, top: 1.8, tick: 0.2, d: 2, unit: "log weeks" }
+                         : { mu: MU, gam: GAM, eta: ETA, dd: ATT, top: 18, tick: 2, d: 0, unit: "weeks" };
+  }
+  function drawBlocks() {
+    var svg = $("plot");
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var B = blockNums(), W = 900, H = 520, M = { l: 80, r: 30, t: 30, b: 78 };
+    var sy = function (v) { return H - M.b - v / B.top * (H - M.t - M.b); };
+    var gr = el("g", { "class": "grid" }, svg), ax = el("g", { "class": "axis" }, svg);
+    for (var t = 0; t <= B.top + 1e-9; t += B.tick) {
+      el("line", { x1: M.l, x2: W - M.r, y1: sy(t), y2: sy(t) }, gr);
+      el("text", { x: M.l - 10, y: sy(t) + 6, "text-anchor": "end", "class": "tick" }, ax, nums === "ky" ? t.toFixed(1) : String(t));
+    }
+    el("line", { x1: M.l, x2: W - M.r, y1: sy(0), y2: sy(0) }, ax);
+    el("text", { x: 22, y: (M.t + H - M.b) / 2, "text-anchor": "middle", "class": "axis-title",
+      transform: "rotate(-90 22 " + (M.t + H - M.b) / 2 + ")" }, ax, nums === "ky" ? "Average log weeks on benefits" : "Average weeks off work (made up)");
+    var bars = [
+      { name: "Low, before", g: 0, t: 0, x: 150 }, { name: "Low, after", g: 0, t: 1, x: 300 },
+      { name: "High, before", g: 1, t: 0, x: 500 }, { name: "High, after", g: 1, t: 1, x: 650 }
+    ];
+    var bw = 110, blocks = el("g", {}, svg), labs = el("g", {}, svg);  // labels draw on top of the blocks
+    bars.forEach(function (b) {
+      var parts = [["blk-base", B.mu, "base"]];
+      if (build >= 2 && b.g === 1) parts.push(["blk-head", B.gam, "group gap"]);
+      if (build >= 3 && b.t === 1) parts.push(["blk-bump", B.eta, "after bump"]);
+      if (build >= 4 && b.g === 1 && b.t === 1) parts.push(["blk-extra", B.dd, "extra block"]);
+      var y = 0;
+      parts.forEach(function (p, pi) {
+        var h0 = Math.max(sy(y) - sy(y + p[1]), 0.5);
+        el("rect", { x: b.x - bw / 2, y: sy(y) - h0, width: bw, height: h0, "class": p[0] }, blocks);
+        el("rect", { x: b.x - bw / 2, y: sy(y) - h0, width: bw, height: h0, "class": "blk-edge" }, blocks);
+        var mid = (sy(y) + sy(y + p[1])) / 2, tall = h0 > 30;
+        var txt = p[2] + " " + fx(p[1], B.d);
+        if (tall) el("text", { x: b.x, y: mid + 6, "text-anchor": "middle", "class": "lab", fill: "var(--ink)" }, labs, fx(p[1], B.d));
+        else if (pi === parts.length - 1) {
+          // A thin block on top of its bar: label it just above the bar.
+          el("text", { x: b.x, y: sy(y + p[1]) - 10, "text-anchor": "middle", "class": "lab", fill: "var(--ink)" }, labs, txt);
+        } else {
+          // A thin block under another block (only ever the last bar): leader line out to the free space on the right.
+          el("line", { x1: b.x + bw / 2, x2: b.x + bw / 2 + 18, y1: mid, y2: mid - 18, "class": "lead" }, labs);
+          el("text", { x: b.x + bw / 2 + 20, y: mid - 20, "class": "lab", fill: "var(--ink)" }, labs, txt);
+        }
+        y += p[1];
+      });
+      el("text", { x: b.x, y: H - M.b + 28, "text-anchor": "middle", "class": "bar-name" }, labs, b.name);
+    });
+    el("text", { x: 225, y: H - M.b + 54, "text-anchor": "middle", "class": "tick" }, labs, "low earners");
+    el("text", { x: 575, y: H - M.b + 54, "text-anchor": "middle", "class": "tick" }, labs, "high earners");
+  }
+
+  // ---- the readout ----------------------------------------------------------------------------------------------------
+  function metric(lab, body) { return '<div class="metric"><span class="label">' + lab + "</span>" + body + "</div>"; }
+  function eqn(s) { return '<span class="eqn">' + s + "</span>"; }
+  function table(c, dg) {
+    var f = function (v) { return v.toFixed(dg); };
+    return '<table class="tbl"><thead><tr><th></th><th>Before</th><th>After</th></tr></thead><tbody>' +
+      '<tr><td class="t">High earners</td><td>' + f(c.hb) + "</td><td>" + f(c.ha) + "</td></tr>" +
+      '<tr><td class="c">Low earners</td><td>' + f(c.lb) + "</td><td>" + f(c.la) + "</td></tr></tbody></table>";
+  }
+  function drawScore() {
+    var h = "", q = '<span class="hide">?</span>';
+    if (step === 1) {
+      h += metric("Four averages: log weeks on benefits", table({ lb: KY.lb.m, la: KY.la.m, hb: KY.hb.m, ha: KY.ha.m }, 3));
+      if (view === "four") {
+        h += '<p class="note">Each average is thousands of injured workers. Predict first: did the raise keep high earners out longer? There are three ways to measure it. Which one would you trust?</p>';
+      } else if (view === "a") {
+        h += metric("After − before, high earners only", '<span class="big">' + sgn(K.A, 2) + "</span>" +
+          eqn('<span class="t">high after ' + KY.ha.m.toFixed(3) + '</span> − <span class="t">high before ' + KY.hb.m.toFixed(3) + "</span>"));
+        h += '<p class="note">This mixes the raise with everything else that changed between before and after, for everyone. Think of a recession: it would stretch time off work for high and low earners alike.</p>';
+      } else if (view === "b") {
+        h += metric("High − low, after only", '<span class="big">' + sgn(K.B, 2) + "</span>" +
+          eqn('<span class="t">high after ' + KY.ha.m.toFixed(3) + '</span> − <span class="c">low after ' + KY.la.m.toFixed(3) + "</span>"));
+        h += '<p class="note">This mixes the raise with how high earners differ from low earners anyway: different jobs, different injuries. They were already ' + sgn(K.gam, 2) + " higher before the raise. That gap between the groups is selection bias.</p>";
+      } else {
+        h += metric("Difference in differences: the estimated effect", '<span class="big">' + sgn(K.dd, 2) + "</span>" +
+          eqn('(<span class="t">' + KY.ha.m.toFixed(3) + " − " + KY.hb.m.toFixed(3) + '</span>) − (<span class="c">' + KY.la.m.toFixed(3) + " − " + KY.lb.m.toFixed(3) + "</span>)<br>= " +
+              '<span class="t">' + fx(K.A, 2) + '</span> − <span class="c">' + fx(K.eta, 2) + "</span>"));
+        h += metric("The regression", eqn("y = μ + γ·high + η·after + δ·high×after<br>δ = " + K.dd.toFixed(3) + " · robust SE " + K.se.toFixed(3) +
+          " · t = " + (K.dd / K.se).toFixed(1) + "<br>95% CI " + fx(K.dd - 1.96 * K.se, 2) + " to " + fx(K.dd + 1.96 * K.se, 2)));
+        h += metric("In percent", eqn("100 × " + K.dd.toFixed(2) + ": about " + Math.round(100 * K.dd) + "% more weeks on benefits"));
+        h += '<p class="note">Low earners’ change stands in for how high earners would have changed without the raise. That’s the parallel trends assumption: it draws the dotted line.</p>';
+      }
+    } else if (step === 4) {
+      var B = blockNums(), dg = B.d;
+      var terms = [fx(B.mu, dg)], names = ["base"];
+      if (build >= 2) { terms.push(fx(B.gam, dg) + "·high"); names.push("group gap"); }
+      if (build >= 3) { terms.push(fx(B.eta, dg) + "·after"); names.push("after bump"); }
+      if (build >= 4) { terms.push(fx(B.dd, dg) + "·high×after"); names.push("extra block"); }
+      h += metric("Each bar is a stack of blocks", eqn("y = " + terms.join(" + ") + '<br><span class="hide">' + names.join(" + ") + "</span>"));
+      var NOTE = {
+        1: "Every group starts from the same base: low earners before the raise. Predict: which bars should get a group-gap block?",
+        2: "High earners take longer off work even before the raise, so both high-earner bars get the same group-gap block. Predict: which bars get a bump just for being after?",
+        3: "Anything that changed for everyone between before and after (a recession, new rules) bumps both after bars by the same amount. Predict: is anything left over in high earners after?",
+        4: "The only bar that shows the group gap by itself is high earners before. The only bar that shows the after bump by itself is low earners after. High earners after get both of those plus one more block: the effect of the raise."
+      };
+      h += '<p class="note">' + NOTE[build] + "</p>";
+      if (build >= 4) {
+        h += metric("The extra block is the difference in differences", eqn("(high after − high before) − (low after − low before)<br>= (" +
+          fx(B.eta + B.dd, dg) + ") − (" + fx(B.eta, dg) + ") = " + fx(B.dd, dg)));
+        h += '<p class="note">The Greek letters are just names for the blocks: μ the base, γ the group gap, η the after bump, δ the extra block.' +
+          (nums === "ky" ? " In Kentucky the after bump is tiny: low earners barely changed." : "") + "</p>";
+      }
+    } else {
+      var S = cur[step], tot = step === 2 ? ATT : ATT + EXTRA;
+      h += metric("Four averages (this sample)", table(S, 1));
+      h += metric("Our estimate (this sample)", '<span class="big">' + sgn(S.est, 1) + "</span>" + eqn("(high after − high before) − (low after − low before)"));
+      h += metric("Split it (needs the God's-eye view)", eqn(god
+        ? sgn(S.est, 1) + " = " + '<span class="t">true effect ' + sgn(ATT, 0) + "</span>" +
+          (step === 3 ? ' + <span class="s">bias ' + sgn(EXTRA, 0) + "</span>" : "") + "<br>+ sampling error " + sgn(S.est - tot, 1)
+        : sgn(S.est, 1) + " = true effect " + q + (step === 3 ? " + bias " + q : "") + "<br>+ sampling error " + q));
+      var Rr = runs[step];
+      if (Rr.length > 1) h += metric("Averaged over " + Rr.length + " samples", eqn("estimate " + sgn(mean(Rr.map(function (r) { return r.est; })), 1)));
+      var NOTES = {
+        2: ["Made-up workers in a made-up state. Only high earners get the raise. Each draw is " + NW + " new workers in each group and period. Predict: where will the estimates pile up?",
+            "Dashed: high earners without the raise, which we never see. Here their weeks would have risen just like low earners’ (+" + ETA + "). Trends are parallel, so the dotted line lands on the dashed one, on average, and the estimate is the true effect on high earners, the ATT."],
+        3: ["Same state, but suppose high earners’ weeks off would have risen faster than low earners’ anyway (made up: their jobs got rougher). Where will the estimates pile up now?",
+            "Without the raise, high earners would have risen " + sgn(ETA + EXTRA, 0) + ", not " + sgn(ETA, 0) + ". Parallel trends fails, so the dotted line sits too low and the estimate picks up the extra " + EXTRA + ". More data won’t fix it: it’s bias, not luck."]
+      };
+      h += '<p class="note">' + NOTES[step][god ? 1 : 0] + "</p>";
+    }
+    $("score").innerHTML = h;
+  }
+
+  // ---- every sample so far --------------------------------------------------------------------------------------------
+  function drawHist() {
+    var svg = $("hist");
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var W = 1200, H = 278, top = 34, RH = 100, X0 = 300, X1 = 1180, XR = [-1, 7], BIN = 0.1;
+    var sx = function (v) { return X0 + (v - XR[0]) / (XR[1] - XR[0]) * (X1 - X0); };
+    var rows = [["Trends are parallel", runs[2]], ["High earners' trend is steeper", runs[3]]];
+    var gr = el("g", { "class": "grid" }, svg), ax = el("g", { "class": "axis" }, svg);
+    for (var t = XR[0]; t <= XR[1]; t += 1) {
+      el("line", { x1: sx(t), x2: sx(t), y1: top, y2: H - 44 }, gr);
+      el("text", { x: sx(t), y: H - 20, "text-anchor": "middle", "class": "tick" }, ax, fx(t, 0));
+    }
+    el("line", { x1: X0, x2: X1, y1: H - 44, y2: H - 44 }, ax);
+    el("text", { x: 10, y: H - 20, "class": "tick" }, ax, "estimated effect (weeks)");
+    rows.forEach(function (rw, ri) {
+      var y0r = top + ri * RH, base = y0r + RH - 12, vals = rw[1].map(function (r) { return r.est; });
+      var faded = ri !== step - 2;
+      el("text", { x: 10, y: y0r + RH / 2, "class": "h-row", opacity: faded ? 0.5 : 1 }, svg, rw[0]);
+      el("text", { x: 10, y: y0r + RH / 2 + 22, "class": "tick" }, svg, vals.length === 1 ? "1 sample" : vals.length + " samples");
+      if (ri > 0) el("line", { x1: X0, x2: X1, y1: y0r, y2: y0r }, gr);
+      if (!vals.length) { el("text", { x: (X0 + X1) / 2, y: y0r + RH / 2 + 6, "text-anchor": "middle", "class": "tick" }, svg, "no samples yet"); return; }
+      var bins = {}, maxc = 1;
+      vals.forEach(function (v) { var b = Math.round(v / BIN); bins[b] = (bins[b] || 0) + 1; maxc = Math.max(maxc, bins[b]); });
+      var dy = Math.min(9, (RH - 30) / maxc), seen = {}, g = el("g", { opacity: faded ? 0.4 : 1 }, svg);
+      vals.forEach(function (v) {
+        var b = Math.round(v / BIN), kk = seen[b] = (seen[b] || 0) + 1;
+        el("circle", { cx: sx(Math.max(XR[0], Math.min(XR[1], b * BIN))), cy: base - (kk - 1) * dy, r: 4.5, "class": "h-dot" }, g);
+      });
+      var m = mean(vals), xm = sx(Math.max(XR[0], Math.min(XR[1], m)));
+      el("line", { x1: xm, x2: xm, y1: y0r + 26, y2: base + 6, "class": "h-mean" }, g);
+      el("text", { x: xm + 8, y: y0r + 22, "class": "lab", fill: "var(--est)" }, g, "average " + sgn(m, 1));
+    });
+    if (god) {
+      el("line", { x1: sx(ATT), x2: sx(ATT), y1: top - 8, y2: H - 44, "class": "h-ate" }, svg);
+      el("text", { x: sx(ATT), y: 18, "text-anchor": "middle", "class": "lab", fill: "var(--ink)" }, svg, "true ATT " + ATT);
+    }
+  }
+
+  function drawLegend() {
+    var key = function (sw, text) { return '<span class="key">' + sw + text + "</span>"; };
+    var h = key('<span class="swatch" style="background:var(--treat)"></span>', "high earners") +
+            key('<span class="swatch" style="background:var(--ctrl)"></span>', "low earners");
+    h += key('<span class="swatch line"></span>', "parallel trends line");
+    if (god) h += key('<span class="swatch dash"></span>', "what we never see");
+    $("legend").innerHTML = h;
+  }
+
+  var FOOT = {
+    1: "Data: Meyer, Viscusi and Durbin (1995), Kentucky, from the wooldridge R package (injury data): 5,626 injury claims, 2,394 from high earners and 3,232 from low earners. The maximum weekly benefit rose from $131 to $217 in 1980; low earners' benefits didn't change. Outcome: log of weeks on benefits. Robust (HC1) standard errors.",
+    2: "Made-up data for teaching. Low earners average " + MU + " weeks before; high earners " + GAM + " more; everyone rises " + ETA + " after; the raise adds " + ATT + " weeks for high earners after. Each sample draws " + NW + " new workers per group and period (spread: " + SD + " weeks).",
+    3: "Made-up data for teaching: the same state as step 2, except that without the raise high earners' weeks would have risen " + EXTRA + " more than low earners'.",
+    4: "Kentucky blocks are the DiD regression's coefficients (the four cells exactly); the made-up blocks are step 2's true values."
+  };
+
+  function render() {
+    if ((step === 2 || step === 3) && !cur[step]) runOnce();
+    for (var s = 1; s <= 4; s++) $("s" + s).setAttribute("aria-pressed", String(s === step));
+    ["four", "a", "b", "dd"].forEach(function (v) { $("v-" + v).setAttribute("aria-pressed", String(v === view)); });
+    for (var b = 1; b <= 4; b++) $("b" + b).setAttribute("aria-pressed", String(b === build));
+    $("n-ky").setAttribute("aria-pressed", String(nums === "ky")); $("n-mu").setAttribute("aria-pressed", String(nums !== "ky"));
+    $("god").setAttribute("aria-pressed", String(god));
+    $("god").textContent = god ? "Hide what we never see" : "Show what we never see";
+    $("ctl1").hidden = step !== 1;
+    $("ctl2").hidden = $("hist-wrap").hidden = !(step === 2 || step === 3);
+    $("ctl4").hidden = step !== 4;
+    $("foot").textContent = FOOT[step];
+    if (step === 4) drawBlocks(); else drawLines();
+    drawScore();
+    if (step === 2 || step === 3) { drawLegend(); drawHist(); }
+  }
+
+  // Switching steps hides the God's-eye view again, so each step opens as a prediction.
+  [1, 2, 3, 4].forEach(function (s) { $("s" + s).addEventListener("click", function () { if (s !== step) god = false; step = s; render(); }); });
+  ["four", "a", "b", "dd"].forEach(function (v) { $("v-" + v).addEventListener("click", function () { view = v; render(); }); });
+  [1, 2, 3, 4].forEach(function (b) { $("b" + b).addEventListener("click", function () { build = b; render(); }); });
+  $("n-ky").addEventListener("click", function () { nums = "ky"; render(); });
+  $("n-mu").addEventListener("click", function () { nums = "mu"; render(); });
+  $("god").addEventListener("click", function () { god = !god; render(); });
+  $("run1").addEventListener("click", function () { runOnce(); render(); });
+  $("run50").addEventListener("click", function () { for (var k3 = 0; k3 < 50; k3++) runOnce(); render(); });
+  $("clear").addEventListener("click", function () { runs = { 2: [], 3: [] }; cur = { 2: null, 3: null }; render(); });
+  render();
+})();
+</script>
+</body>
+</html>
