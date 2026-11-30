@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Site icons. Declared explicitly because this page is a static file and does not
+     go through _includes/head.html. Keep the ?v= in step with _includes/head.html. -->
+<link rel="icon" href="/favicon.ico?v=isu-2026c" sizes="any">
+<link rel="icon" type="image/svg+xml" href="/images/favicon.svg?v=isu-2026c">
+<link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32.png?v=isu-2026c">
+<link rel="apple-touch-icon" href="/images/apple-touch-icon.png?v=isu-2026c">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fit or Overfit &middot; BA 3316</title>
+<meta name="description" content="BA 3316 in-class tool, Idaho State University, Fall 2026. Machine learning on made-up home prices: fit curves of rising flexibility to 20 training homes, judge them on 200 new homes, and watch an overfit curve jump from sample to sample.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Serif:wght@600;700&display=swap">
+<style>
+/* Layout: projector-first board, same family as Before and After. Plot left, readout right, the error chart below.
+   Blue = the training homes the model sees, hollow grey = new homes it never sees, red = the fitted curve,
+   dashed = the CEF (what we never see). */
+:root {
+  --paper: #FBFAF8;
+  --panel: #F2EFEC;
+  --ink: #1F1B18;
+  --muted: #625B55;
+  --rule: #DEDAD5;
+  --accent: #B82B00;
+  --fit: #B82B00;
+  --train: #1F6FA8;
+  --test: #8A817A;
+  --est: #3D4F63;
+  --font-display: "IBM Plex Serif", Georgia, "Times New Roman", serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-num: "IBM Plex Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #191614; --panel: #24201D; --ink: #F1ECE7; --muted: #ADA49C; --rule: #3B3430;
+    --accent: #F4875F; --fit: #F4875F; --train: #7FB8E6; --test: #9C948D; --est: #C5D3E0;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #191614; --panel: #24201D; --ink: #F1ECE7; --muted: #ADA49C; --rule: #3B3430;
+  --accent: #F4875F; --fit: #F4875F; --train: #7FB8E6; --test: #9C948D; --est: #C5D3E0;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-body); font-size: 1rem; line-height: 1.45; }
+.wrap { max-width: 88rem; margin: 0 auto; padding-inline: clamp(16px, 3vw, 40px); padding-block: 1.25rem 2rem; display: grid; gap: 1rem; }
+header { display: grid; gap: 0.2rem; }
+.eyebrow { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+h1 { font-family: var(--font-display); font-size: clamp(1.9rem, 4vw, 3rem); line-height: 1.05; margin: 0; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); font-size: clamp(1rem, 1.6vw, 1.25rem); max-width: 72ch; }
+.row { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.steps { border-bottom: 2px solid var(--rule); padding-bottom: 0.6rem; }
+.steps button { font-size: 1.05rem; }
+.under { justify-content: space-between; gap: 0.6rem 1rem; }
+.ctl-label { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); margin-right: 0.15rem; }
+button { font: inherit; font-size: 0.95rem; font-weight: 600; padding: 0.55rem 0.85rem; border-radius: 7px; border: 1.5px solid var(--rule); background: var(--paper); color: var(--ink); cursor: pointer; }
+button:hover { border-color: var(--muted); }
+button:focus-visible { outline: 3px solid var(--train); outline-offset: 2px; }
+button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+button.sq { min-width: 2.6rem; padding-inline: 0.6rem; font-size: 1.15rem; line-height: 1; }
+input[type="range"] { width: clamp(9rem, 22vw, 16rem); accent-color: var(--fit); height: 1.6rem; }
+.deg { font-family: var(--font-num); font-size: 1.15rem; font-weight: 600; min-width: 6.2rem; }
+.board { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); gap: clamp(1rem, 2vw, 2rem); align-items: start; }
+@media (max-width: 860px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.pane { display: grid; gap: 0.6rem; min-width: 0; }
+svg { width: 100%; height: auto; display: block; }
+.legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; font-size: 0.95rem; color: var(--muted); }
+.key { display: inline-flex; align-items: center; gap: 0.4rem; }
+.swatch { width: 0.85rem; height: 0.85rem; border-radius: 50%; display: inline-block; }
+.swatch.hollow { background: transparent; border: 2px solid var(--test); }
+.swatch.line { width: 1.4rem; height: 0; border-radius: 0; border-top: 4px solid var(--fit); }
+.swatch.ghost { width: 1.4rem; height: 0; border-radius: 0; border-top: 3px solid var(--fit); opacity: 0.35; }
+.swatch.dash { width: 1.4rem; height: 0; border-radius: 0; border-top: 3px dashed var(--ink); }
+.swatch.vmark { width: 0; height: 1.1rem; border-radius: 0; border-left: 2px dashed var(--ink); }
+.swatch.ltrain { width: 1.4rem; height: 0; border-radius: 0; border-top: 4px solid var(--train); }
+.swatch.ltest { width: 1.4rem; height: 0; border-radius: 0; border-top: 4px solid var(--fit); }
+.score { background: var(--panel); border-radius: 10px; padding: clamp(1rem, 2vw, 1.5rem); display: grid; gap: 1rem; min-width: 0; }
+.label { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+.metric { display: grid; gap: 0.25rem; }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.8rem; }
+.pair .big { font-size: clamp(1.5rem, 2.6vw, 2.4rem); }
+.eqn { font-family: var(--font-num); font-size: clamp(0.95rem, 1.5vw, 1.15rem); font-weight: 500; overflow-wrap: anywhere; line-height: 1.5; }
+.big { font-family: var(--font-num); font-weight: 600; font-size: clamp(2.2rem, 4.6vw, 3.4rem); line-height: 1; font-variant-numeric: tabular-nums; color: var(--est); }
+.big.tr { color: var(--train); } .big.te { color: var(--fit); }
+.hide { color: var(--muted); }
+.note { margin: 0; font-size: 1.02rem; max-width: 48ch; }
+.chart { display: grid; gap: 0.4rem; border-top: 2px solid var(--rule); padding-top: 0.8rem; }
+.foot { margin: 0; font-size: 0.85rem; color: var(--muted); }
+.grid line { stroke: var(--rule); stroke-width: 1; }
+.axis line { stroke: var(--muted); stroke-width: 1.4; }
+.tick { fill: var(--muted); font-family: var(--font-body); font-size: 16px; }
+.axis-title { fill: var(--ink); font-family: var(--font-body); font-size: 18px; font-weight: 600; }
+.pt-train { fill: var(--train); stroke: var(--paper); stroke-width: 1.5; }
+.pt-test { fill: none; stroke: var(--test); stroke-width: 1.6; opacity: 0.75; }
+.ln-fit { stroke: var(--fit); stroke-width: 4.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ln-ghost { stroke: var(--fit); stroke-width: 2.5; fill: none; opacity: 0.22; }
+.ln-true { stroke: var(--ink); stroke-width: 3; fill: none; stroke-dasharray: 10 7; }
+.ln-train { stroke: var(--train); stroke-width: 4; fill: none; stroke-linejoin: round; }
+.ln-test { stroke: var(--fit); stroke-width: 4; fill: none; stroke-linejoin: round; }
+.dot-train { fill: var(--train); } .dot-test { fill: var(--fit); }
+.cur { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 6 5; }
+.lab { font-family: var(--font-num); font-size: 16px; font-weight: 600; paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; }
+.lab-name { font-family: var(--font-body); font-size: 15px; font-weight: 600; paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; }
+.mark { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 4 5; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <span class="eyebrow">BA 3316 · Machine Learning</span>
+    <h1>Fit or overfit</h1>
+    <p class="lede">A pricing model has one job: say what homes it has never seen will sell for. Here are 20 made-up homes and one dial, how much the curve is allowed to bend.</p>
+  </header>
+
+  <div class="row steps" role="group" aria-label="Choose a step">
+    <button type="button" id="s1" aria-pressed="true">1. Fit the training homes</button>
+    <button type="button" id="s2" aria-pressed="false">2. New homes</button>
+    <button type="button" id="s3" aria-pressed="false">3. A new sample</button>
+  </div>
+
+  <section class="board">
+    <div class="pane">
+      <svg id="plot" viewBox="0 0 900 520" role="img" aria-label="Home size and price with a fitted curve"></svg>
+      <div class="row under">
+        <div class="row" role="group" aria-label="Degree of the curve">
+          <span class="ctl-label">Degree</span>
+          <button type="button" class="sq" id="dm" aria-label="Lower the degree">−</button>
+          <input type="range" id="deg" min="1" max="10" step="1" value="1" aria-label="Degree of the fitted curve">
+          <button type="button" class="sq" id="dp" aria-label="Raise the degree">+</button>
+          <span class="deg" id="degout">degree 1</span>
+        </div>
+        <button type="button" id="truth" aria-pressed="false">Show the CEF</button>
+      </div>
+      <div class="row under" id="ctl3" hidden>
+        <div class="row">
+          <button type="button" id="run1">Draw a new sample</button>
+          <button type="button" id="run10">Draw 10 samples</button>
+        </div>
+        <button type="button" id="clear">Clear samples</button>
+      </div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <aside class="score" id="score" aria-live="polite"></aside>
+  </section>
+
+  <section class="chart" id="chart-wrap" hidden>
+    <div class="row under">
+      <span class="label">Typical miss at each degree: the 20 training homes vs. 200 new homes</span>
+      <button type="button" id="fill">Fill in every degree</button>
+    </div>
+    <svg id="chart" viewBox="0 0 1200 300" role="img" aria-label="Training and test error by degree"></svg>
+  </section>
+
+  <p class="foot" id="foot"></p>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var NS = "http://www.w3.org/2000/svg";
+  var $ = function (id) { return document.getElementById(id); };
+
+  // Made-up homes. Size s in thousands of square feet, uniform on [1.0, 3.5]. Price in $ thousands:
+  // the CEF is a gentle quadratic, price = A0 + A1*s + A2*s^2, plus noise with SD = SD.
+  // 20 training homes the model sees; 200 new homes it never sees. Seed 906 is fixed so the default view is the same
+  // every time: with it, training error falls at every degree from 1 to 10 and new-home error is lowest at degree 2
+  // (checked independently with numpy's least squares in scratchpad/ml_app_seed.py).
+  var A0 = -40, A1 = 250, A2 = -30, SD = 30, NTR = 20, NTE = 200, SMIN = 1.0, SMAX = 3.5, KMAX = 10, SEED = 906;
+  var MID = 2.25, HALF = 1.25;            // z = (s - MID) / HALF runs from -1 to 1, so the powers stay well scaled
+  var PROBE = 2.0;                        // step 3 reports the prediction for a 2,000 sq ft home. There the straight line
+                                          // sits about $13k under the CEF sample after sample (bias), degree 10 is centered
+                                          // but spread out (variance). At 3,000 sq ft the line crosses the CEF and hides the bias.
+  var PROBE_TXT = Math.round(PROBE * 1000).toLocaleString("en-US");
+  function truth(s) { return A0 + A1 * s + A2 * s * s; }
+
+  var seed = SEED;
+  function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+  function gauss() { var u = 0, v = 0; while (u === 0) u = rnd(); v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+  function homes(n) {
+    var out = [];
+    for (var i = 0; i < n; i++) { var s = SMIN + (SMAX - SMIN) * rnd(); out.push({ s: s, y: truth(s) + SD * gauss() }); }
+    return out;
+  }
+
+  // Least squares by Householder QR on the scaled powers of size (stable through degree 10).
+  function polyFit(data, k) {
+    var n = data.length, p = k + 1, A = [], b = [], i, j, c;
+    for (i = 0; i < n; i++) {
+      var z = (data[i].s - MID) / HALF, r = [], zz = 1;
+      for (j = 0; j < p; j++) { r.push(zz); zz *= z; }
+      A.push(r); b.push(data[i].y);
+    }
+    for (j = 0; j < p; j++) {
+      var nrm = 0;
+      for (i = j; i < n; i++) nrm += A[i][j] * A[i][j];
+      nrm = Math.sqrt(nrm);
+      if (nrm === 0) continue;
+      var alpha = A[j][j] > 0 ? -nrm : nrm, v = [];
+      for (i = j; i < n; i++) v.push(A[i][j]);
+      v[0] -= alpha;
+      var vv = 0;
+      for (i = 0; i < v.length; i++) vv += v[i] * v[i];
+      if (vv === 0) continue;
+      for (c = j; c < p; c++) {
+        var d = 0;
+        for (i = j; i < n; i++) d += v[i - j] * A[i][c];
+        d = 2 * d / vv;
+        for (i = j; i < n; i++) A[i][c] -= d * v[i - j];
+      }
+      var db = 0;
+      for (i = j; i < n; i++) db += v[i - j] * b[i];
+      db = 2 * db / vv;
+      for (i = j; i < n; i++) b[i] -= db * v[i - j];
+    }
+    var beta = new Array(p);
+    for (j = p - 1; j >= 0; j--) {
+      var sum = b[j];
+      for (c = j + 1; c < p; c++) sum -= A[j][c] * beta[c];
+      beta[j] = sum / A[j][j];
+    }
+    return beta;
+  }
+  function predict(beta, s) { var z = (s - MID) / HALF, out = 0; for (var j = beta.length - 1; j >= 0; j--) out = out * z + beta[j]; return out; }
+  function rmse(beta, data) { var t = 0; for (var i = 0; i < data.length; i++) { var e = data[i].y - predict(beta, data[i].s); t += e * e; } return Math.sqrt(t / data.length); }
+  function fitAll(data) { var f = []; for (var k = 1; k <= KMAX; k++) f[k] = polyFit(data, k); return f; }
+
+  // ---- state ----------------------------------------------------------------------------------------------------------
+  var base = homes(NTR), test = homes(NTE);        // the RNG draws the 20 training homes first, then the 200 new ones
+  var baseFits = fitAll(base);
+  var errs = [];                                   // training and test RMSE of the base sample, degrees 1 to 10
+  for (var k0 = 1; k0 <= KMAX; k0++) errs[k0] = { tr: rmse(baseFits[k0], base), te: rmse(baseFits[k0], test) };
+  var samples = [{ data: base, fits: baseFits }];  // step 3: every training sample drawn so far (the base one first)
+  var step = 1, deg = 1, showTruth = false, visited = {}, filled = false;
+  visited[1] = true;
+
+  function newSample() { var d = homes(NTR); samples.push({ data: d, fits: fitAll(d) }); }
+
+  function el(tag, attrs, parent, text) {
+    var e = document.createElementNS(NS, tag);
+    for (var k2 in attrs) e.setAttribute(k2, attrs[k2]);
+    if (text != null) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function money(v) { return (v < 0 ? "−$" : "$") + Math.round(Math.abs(v)).toLocaleString("en-US") + "k"; }
+  function miss(v) { return "$" + (Math.round(v * 10) * 100).toLocaleString("en-US"); }   // RMSE in $ thousands → dollars
+  function degWords(k) { return k === 1 ? "a straight line" : k === 2 ? "a curve with one bend" : "a curve with up to " + (k - 1) + " bends"; }
+
+  // ---- the scatter and the curves -------------------------------------------------------------------------------------
+  var W = 900, H = 520, M = { l: 100, r: 26, t: 22, b: 72 }, XR = [SMIN, SMAX], YR = [100, 600];
+  var sx = function (s) { return M.l + (s - XR[0]) / (XR[1] - XR[0]) * (W - M.l - M.r); };
+  var sy = function (v) { return H - M.b - (v - YR[0]) / (YR[1] - YR[0]) * (H - M.t - M.b); };
+  function curvePath(f) {
+    var d = "", N = 240;
+    for (var i = 0; i <= N; i++) {
+      var s = XR[0] + (XR[1] - XR[0]) * i / N, v = f(s);
+      v = Math.max(YR[0] - 400, Math.min(YR[1] + 400, v));   // keep far-off points finite; the clip path hides them
+      d += (i ? "L" : "M") + sx(s).toFixed(1) + " " + sy(v).toFixed(1);
+    }
+    return d;
+  }
+  function drawPlot() {
+    var svg = $("plot");
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var defs = el("defs", {}, svg), cp = el("clipPath", { id: "clip" }, defs);
+    el("rect", { x: M.l, y: M.t, width: W - M.l - M.r, height: H - M.t - M.b }, cp);
+    var gr = el("g", { "class": "grid" }, svg), ax = el("g", { "class": "axis" }, svg);
+    for (var t = YR[0]; t <= YR[1]; t += 100) {
+      el("line", { x1: M.l, x2: W - M.r, y1: sy(t), y2: sy(t) }, gr);
+      el("text", { x: M.l - 10, y: sy(t) + 6, "text-anchor": "end", "class": "tick" }, ax, "$" + t + "k");
+    }
+    for (var s = 1.0; s <= 3.5 + 1e-9; s += 0.5) {
+      el("line", { x1: sx(s), x2: sx(s), y1: M.t, y2: H - M.b }, gr);
+      el("text", { x: sx(s), y: H - M.b + 26, "text-anchor": "middle", "class": "tick" }, ax, Math.round(s * 1000).toLocaleString("en-US"));
+    }
+    el("line", { x1: M.l, x2: W - M.r, y1: H - M.b, y2: H - M.b }, ax);
+    el("line", { x1: M.l, x2: M.l, y1: M.t, y2: H - M.b }, ax);
+    el("text", { x: (M.l + W - M.r) / 2, y: H - 14, "text-anchor": "middle", "class": "axis-title" }, ax, "Home size (square feet)");
+    el("text", { x: 24, y: (M.t + H - M.b) / 2, "text-anchor": "middle", "class": "axis-title",
+      transform: "rotate(-90 24 " + (M.t + H - M.b) / 2 + ")" }, ax, "Sale price (made up)");
+
+    var clip = el("g", { "clip-path": "url(#clip)" }, svg);
+    var cur = step === 3 ? samples[samples.length - 1] : samples[0];
+    if (step >= 2) test.forEach(function (h) { el("circle", { cx: sx(h.s), cy: sy(h.y), r: 5, "class": "pt-test" }, clip); });
+    if (step === 3) {
+      for (var g = 0; g < samples.length - 1; g++) {
+        var fb = samples[g].fits[deg];
+        el("path", { d: curvePath(function (x) { return predict(fb, x); }), "class": "ln-ghost" }, clip);
+      }
+    }
+    if (showTruth) el("path", { d: curvePath(truth), "class": "ln-true" }, clip);
+    var beta = cur.fits[deg];
+    el("path", { d: curvePath(function (x) { return predict(beta, x); }), "class": "ln-fit" }, clip);
+    cur.data.forEach(function (h) { el("circle", { cx: sx(h.s), cy: sy(h.y), r: 8, "class": "pt-train" }, clip); });
+    if (step === 3) el("line", { x1: sx(PROBE), x2: sx(PROBE), y1: M.t, y2: H - M.b, "class": "mark" }, clip);
+  }
+
+  // ---- training vs test error by degree (step 2) ----------------------------------------------------------------------
+  function drawChart() {
+    var svg = $("chart");
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var CW = 1200, CH = 300, L = 120, R = 230, T = 20, B = 56, YM = 80;
+    var cx = function (k) { return L + (k - 1) / (KMAX - 1) * (CW - L - R); };
+    var cy = function (v) { return CH - B - Math.min(v, YM) / YM * (CH - T - B); };
+    var gr = el("g", { "class": "grid" }, svg), ax = el("g", { "class": "axis" }, svg);
+    for (var v = 0; v <= YM; v += 20) {
+      el("line", { x1: L, x2: CW - R, y1: cy(v), y2: cy(v) }, gr);
+      el("text", { x: L - 10, y: cy(v) + 6, "text-anchor": "end", "class": "tick" }, ax, v === 0 ? "$0" : "$" + v + ",000");
+    }
+    for (var k = 1; k <= KMAX; k++) el("text", { x: cx(k), y: CH - B + 26, "text-anchor": "middle", "class": "tick" }, ax, String(k));
+    el("line", { x1: L, x2: CW - R, y1: CH - B, y2: CH - B }, ax);
+    el("text", { x: (L + CW - R) / 2, y: CH - 6, "text-anchor": "middle", "class": "axis-title" }, ax, "Degree of the curve");
+    el("line", { x1: cx(deg), x2: cx(deg), y1: T, y2: CH - B, "class": "cur" }, svg);
+    var shown = [];
+    for (k = 1; k <= KMAX; k++) if (filled || visited[k]) shown.push(k);
+    ["tr", "te"].forEach(function (key) {
+      var d = "";
+      shown.forEach(function (kk, i) { d += (i ? "L" : "M") + cx(kk).toFixed(1) + " " + cy(errs[kk][key]).toFixed(1); });
+      if (shown.length > 1) el("path", { d: d, "class": key === "tr" ? "ln-train" : "ln-test" }, svg);
+      shown.forEach(function (kk) { el("circle", { cx: cx(kk), cy: cy(errs[kk][key]), r: 7, "class": key === "tr" ? "dot-train" : "dot-test" }, svg); });
+    });
+    // Line labels sit in the right margin, level with the last degree shown.
+    var last = shown[shown.length - 1], yTe = cy(errs[last].te), yTr = cy(errs[last].tr);
+    if (Math.abs(yTe - yTr) < 24) { if (yTe <= yTr) { yTe -= 12; yTr += 12; } else { yTe += 12; yTr -= 12; } }
+    el("text", { x: CW - R + 16, y: yTe + 6, "class": "lab-name", fill: "var(--fit)" }, svg, "200 new homes (test)");
+    el("text", { x: CW - R + 16, y: yTr + 6, "class": "lab-name", fill: "var(--train)" }, svg, "20 training homes");
+  }
+
+  // ---- the readout --------------------------------------------------------------------------------------------------
+  function metric(label, inner) { return '<div class="metric"><span class="label">' + label + "</span>" + inner + "</div>"; }
+  function drawScore() {
+    var h = "", e = errs[deg];
+    h += metric("The curve", '<span class="big">degree ' + deg + "</span>" + '<span class="eqn">' + degWords(deg) + "</span>");
+    if (step === 1) {
+      h += metric("Training error: the 20 homes it fit", '<span class="big tr">' + miss(e.tr) + "</span>" +
+        '<span class="eqn">the typical miss (root mean squared error)</span>');
+      h += '<p class="note">' + (deg < 4
+        ? "Predict: as the degree rises, what happens to the training error?"
+        : "The curve can bend to reach the homes it was fit to, so the training error keeps falling. Is it learning what size does to price, or chasing these 20 homes’ noise?") + "</p>";
+    } else if (step === 2) {
+      h += '<div class="pair">' +
+        metric("Training error", '<span class="big tr">' + miss(e.tr) + "</span>") +
+        metric("Test error", '<span class="big te">' + miss(e.te) + "</span>") + "</div>";
+      h += '<span class="eqn hide">test error: the typical miss on 200 new homes the curve never saw</span>';
+      var best = 1;
+      for (var k = 2; k <= KMAX; k++) if (errs[k].te < errs[best].te) best = k;
+      h += '<p class="note">' + (filled || Object.keys(visited).length >= KMAX
+        ? "Training error falls at every degree. Test error is lowest at degree " + best + " (" + miss(errs[best].te) + ") and climbs after it: the extra bends fit noise in the 20 homes, and new homes don’t share that noise."
+        : "Which degree predicts new homes best? Try a few degrees and watch both errors in the chart below.") + "</p>";
+    } else {
+      // The middle half of the predictions (25th to 75th percentile): one wild sample can't swamp it.
+      var cur = samples[samples.length - 1], preds = samples.map(function (sm) { return predict(sm.fits[deg], PROBE); });
+      preds.sort(function (a, b) { return a - b; });
+      var pct = function (p) { var x = (preds.length - 1) * p, i0 = Math.floor(x), f = x - i0;
+        return i0 + 1 < preds.length ? preds[i0] + f * (preds[i0 + 1] - preds[i0]) : preds[i0]; };
+      var q1 = pct(0.25), q3 = pct(0.75);
+      h += metric("A " + PROBE_TXT + " sq ft home, this sample’s prediction", '<span class="big">' + money(predict(cur.fits[deg], PROBE)) + "</span>" +
+        '<span class="eqn">the CEF (average price at this size) ' + money(truth(PROBE)) + "</span>");
+      h += metric("Across " + samples.length + (samples.length === 1 ? " sample" : " samples"), '<span class="eqn">' +
+        (samples.length >= 4 ? "the middle half of the predictions runs<br>" + money(q1) + " to " + money(q3) + ", a spread of " + money(q3 - q1)
+                             : "draw a few more samples to see the spread") + "</span>");
+      h += metric("Test error, this sample", '<span class="eqn">' + miss(rmse(cur.fits[deg], test)) + " typical miss on the 200 new homes</span>");
+      h += '<p class="note">' + (samples.length < 4
+        ? "Each new sample is 20 different homes from the same made-up market. Predict: which degree’s curve jumps around more from sample to sample?"
+        : "Compare degrees 1, 2, and 10 with the CEF. Degree 10 chases each sample’s noise, so its prediction lands somewhere new every time: that’s variance. Degree 1, the straight line, barely moves, but it can’t bend, so it lands under the CEF sample after sample: that’s bias. Degree 2 has little of either.") + "</p>";
+    }
+    $("score").innerHTML = h;
+  }
+
+  function drawLegend() {
+    var key = function (sw, text) { return '<span class="key">' + sw + text + "</span>"; };
+    var h = key('<span class="swatch" style="background:var(--train)"></span>', step === 3 ? "this sample’s 20 training homes" : "20 training homes");
+    if (step >= 2) h += key('<span class="swatch hollow"></span>', "200 new homes (never used to fit)");
+    h += key('<span class="swatch line"></span>', "fitted curve");
+    if (step === 3) h += key('<span class="swatch ghost"></span>', "curves from earlier samples");
+    if (step === 3) h += key('<span class="swatch vmark"></span>', "the " + PROBE_TXT + " sq ft home");
+    if (showTruth) h += key('<span class="swatch dash"></span>', "the CEF: average price at each size (what we never see)");
+    $("legend").innerHTML = h;
+  }
+
+  var FOOT = "Made-up data for teaching. Size runs from 1,000 to 3,500 square feet. The CEF, the average price at each size, is a gentle curve: " +
+    "price = −40 + 250·size − 30·size² ($ thousands, size in thousands of square feet). Each home’s price adds noise with a standard deviation of $30,000. " +
+    "Each fitted curve is an OLS regression of price on size, size², and so on up to the degree. " +
+    "The error is the root mean squared error (RMSE): the square root of the average squared miss, so it reads as the typical miss in dollars.";
+
+  function render() {
+    for (var s = 1; s <= 3; s++) $("s" + s).setAttribute("aria-pressed", String(s === step));
+    $("deg").value = String(deg);
+    $("degout").textContent = "degree " + deg;
+    $("dm").disabled = deg === 1; $("dp").disabled = deg === KMAX;
+    $("truth").setAttribute("aria-pressed", String(showTruth));
+    $("truth").textContent = showTruth ? "Hide the CEF" : "Show the CEF";
+    $("ctl3").hidden = step !== 3;
+    $("chart-wrap").hidden = step !== 2;
+    $("fill").hidden = filled || Object.keys(visited).length >= KMAX;
+    $("foot").textContent = FOOT;
+    drawPlot(); drawScore(); drawLegend();
+    if (step === 2) drawChart();
+  }
+  function setDeg(k) { deg = Math.max(1, Math.min(KMAX, k)); visited[deg] = true; render(); }
+
+  // Switching steps hides the CEF again, so each step opens as a prediction.
+  [1, 2, 3].forEach(function (s) { $("s" + s).addEventListener("click", function () { if (s !== step) showTruth = false; step = s; render(); }); });
+  $("deg").addEventListener("input", function () { setDeg(Number(this.value)); });
+  $("dm").addEventListener("click", function () { setDeg(deg - 1); });
+  $("dp").addEventListener("click", function () { setDeg(deg + 1); });
+  $("truth").addEventListener("click", function () { showTruth = !showTruth; render(); });
+  $("fill").addEventListener("click", function () { filled = true; render(); });
+  $("run1").addEventListener("click", function () { newSample(); render(); });
+  $("run10").addEventListener("click", function () { for (var q = 0; q < 10; q++) newSample(); render(); });
+  $("clear").addEventListener("click", function () { samples = samples.slice(0, 1); render(); });
+  render();
+})();
+</script>
+</body>
+</html>
