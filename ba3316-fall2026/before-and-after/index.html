@@ -101,7 +101,7 @@ svg { width: 100%; height: auto; display: block; }
 .ln-c { stroke: var(--ctrl); stroke-width: 4; fill: none; stroke-linecap: round; }
 .ln-cf { stroke: var(--treat); stroke-width: 3; fill: none; stroke-dasharray: 9 7; }
 .ln-pt { stroke: var(--est); stroke-width: 3.5; fill: none; stroke-dasharray: 3 8; stroke-linecap: round; }
-.ln-carry { stroke: var(--treat); stroke-width: 2.5; stroke-dasharray: 2 7; stroke-linecap: round; opacity: 0.6; }
+.ln-carry { stroke: var(--cf); stroke-width: 2.5; stroke-linecap: round; opacity: 0.8; }
 .br { stroke: var(--est); stroke-width: 3; }
 .br-sb { stroke: var(--ink); stroke-width: 3; }
 .br-att { stroke: var(--treat); stroke-width: 4; }
@@ -186,7 +186,7 @@ svg { width: 100%; height: auto; display: block; }
   var $ = function (id) { return document.getElementById(id); };
 
   // Step 1: Meyer, Viscusi and Durbin (1995), Kentucky, from the wooldridge package's injury data (ky == 1, 5,626
-  // claims). Outcome: ldurat, the log of weeks on benefits. For each group-period cell: n, mean, and the sum of squared
+  // claims). Outcome: ldurat, the log of weeks out of work (measured as weeks on benefits). For each group-period cell: n, mean, and the sum of squared
   // deviations from the cell mean. The DiD regression on the four cell dummies is saturated, so its coefficients are
   // differences of these means and its HC1 robust SE is sqrt(sum(ssr / n^2) * N / (N - 4)); both match R's
   // lm(ldurat ~ afchnge + highearn + afhigh) with sandwich::vcovHC(type = "HC1").
@@ -202,6 +202,12 @@ svg { width: 100%; height: auto; display: block; }
     A: KY.ha.m - KY.hb.m, B: KY.ha.m - KY.la.m,
     dd: (KY.ha.m - KY.hb.m) - (KY.la.m - KY.lb.m)
   };
+  // Step 1 shows the four averages to 3 decimals, and each difference is taken from the shown averages, so the
+  // arithmetic on screen adds up: 0.198 - 0.007 = 0.191 (the unrounded after bump is 0.0077, which rounds to 0.008).
+  var r3 = function (v) { return Math.round(v * 1000) / 1000; };
+  var KS = { A: r3(KY.ha.m) - r3(KY.hb.m), B: r3(KY.ha.m) - r3(KY.la.m), gam: r3(KY.hb.m) - r3(KY.lb.m),
+             eta: r3(KY.la.m) - r3(KY.lb.m) };
+  KS.dd = KS.A - KS.eta;
   K.se = Math.sqrt((KY.lb.ssr / (KY.lb.n * KY.lb.n) + KY.la.ssr / (KY.la.n * KY.la.n) +
                     KY.hb.ssr / (KY.hb.n * KY.hb.n) + KY.ha.ssr / (KY.ha.n * KY.ha.n)) * KN / (KN - 4));
 
@@ -213,7 +219,9 @@ svg { width: 100%; height: auto; display: block; }
   function y0(g, t, st) { return MU + GAM * g + ETA * t + (st === 3 && g === 1 ? EXTRA * t : 0); }
   function y1(g, t, st) { return y0(g, t, st) + (g === 1 && t === 1 ? ATT : 0); }
 
-  var seed = 1980;
+  // Seed 2292: the draws the online videos show (step 2: +1.2, +2.2, +1.9; step 3: +4.3), and every sample's
+  // one-decimal estimate matches its one-decimal cells.
+  var seed = 2292;
   function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
   function gauss() { var u = 0, v = 0; while (u === 0) u = rnd(); v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
   function mean(a) { var s = 0; for (var q = 0; q < a.length; q++) s += a[q]; return s / a.length; }
@@ -258,11 +266,11 @@ svg { width: 100%; height: auto; display: block; }
     el("text", { x: XB, y: H - M.b + 28, "text-anchor": "middle", "class": "tick" }, ax, real ? "Before the 1980 raise" : "Before");
     el("text", { x: XA, y: H - M.b + 28, "text-anchor": "middle", "class": "tick" }, ax, real ? "After" : "After");
     el("text", { x: 22, y: (M.t + H - M.b) / 2, "text-anchor": "middle", "class": "axis-title",
-      transform: "rotate(-90 22 " + (M.t + H - M.b) / 2 + ")" }, ax, real ? "Average log weeks on benefits" : "Average weeks off work (made up)");
+      transform: "rotate(-90 22 " + (M.t + H - M.b) / 2 + ")" }, ax, real ? "Average log weeks out of work" : "Average weeks off work (made up)");
 
     var under = el("g", {}, svg), over = el("g", {}, svg), labs = el("g", {}, svg);
     var c = real ? { lb: KY.lb.m, la: KY.la.m, hb: KY.hb.m, ha: KY.ha.m } : cur[step];
-    var d = real ? 2 : 1;
+    var d = real ? 3 : 1;
     var vbr = function (x, v0, v1, cls) {
       el("line", { x1: x, x2: x, y1: sy(v0), y2: sy(v1), "class": cls }, over);
       [v0, v1].forEach(function (v) { el("line", { x1: x - 6, x2: x + 6, y1: sy(v), y2: sy(v), "class": cls }, over); });
@@ -305,11 +313,11 @@ svg { width: 100%; height: auto; display: block; }
       el("text", { x: xr + 14, y: sy(ptEnd) + 49, "class": "lab-name", fill: "var(--est)" }, labs, "draws this line");
     };
     if (real) {
-      if (view === "a") { vbr(xr, c.hb, c.ha, "br"); label(xr + 14, (sy(c.hb) + sy(c.ha)) / 2, "after − before", sgn(K.A, d), "var(--est)"); }
-      if (view === "b") { vbr(xr, c.la, c.ha, "br"); label(xr + 14, (sy(c.la) + sy(c.ha)) / 2, "high − low, after", sgn(K.B, d), "var(--est)"); }
+      if (view === "a") { vbr(xr, c.hb, c.ha, "br"); label(xr + 14, (sy(c.hb) + sy(c.ha)) / 2, "after − before", sgn(KS.A, d), "var(--est)"); }
+      if (view === "b") { vbr(xr, c.la, c.ha, "br"); label(xr + 14, (sy(c.la) + sy(c.ha)) / 2, "high − low, after", sgn(KS.B, d), "var(--est)"); }
       if (view === "dd") {
         vbr(xr, ptEnd, c.ha, "br");
-        label(xr + 14, (sy(ptEnd) + sy(c.ha)) / 2 - 6, "estimated effect", sgn(K.dd, d), "var(--est)");
+        label(xr + 14, (sy(ptEnd) + sy(c.ha)) / 2 - 6, "estimated effect", sgn(KS.dd, d), "var(--est)");
         ptLabel();
       }
     } else {
@@ -347,7 +355,7 @@ svg { width: 100%; height: auto; display: block; }
     }
     el("line", { x1: M.l, x2: W - M.r, y1: sy(0), y2: sy(0) }, ax);
     el("text", { x: 22, y: (M.t + H - M.b) / 2, "text-anchor": "middle", "class": "axis-title",
-      transform: "rotate(-90 22 " + (M.t + H - M.b) / 2 + ")" }, ax, nums === "ky" ? "Average log weeks on benefits" : "Average weeks off work (made up)");
+      transform: "rotate(-90 22 " + (M.t + H - M.b) / 2 + ")" }, ax, nums === "ky" ? "Average log weeks out of work" : "Average weeks off work (made up)");
     var bars = [
       { name: "Low, before", g: 0, t: 0, x: 150 }, { name: "Low, after", g: 0, t: 1, x: 300 },
       { name: "High, before", g: 1, t: 0, x: 500 }, { name: "High, after", g: 1, t: 1, x: 650 }
@@ -388,30 +396,32 @@ svg { width: 100%; height: auto; display: block; }
   function table(c, dg) {
     var f = function (v) { return v.toFixed(dg); };
     return '<table class="tbl"><thead><tr><th></th><th>Before</th><th>After</th></tr></thead><tbody>' +
-      '<tr><td class="t">High earners</td><td>' + f(c.hb) + "</td><td>" + f(c.ha) + "</td></tr>" +
-      '<tr><td class="c">Low earners</td><td>' + f(c.lb) + "</td><td>" + f(c.la) + "</td></tr></tbody></table>";
+      '<tr><td class="t">High earners (treated)</td><td>' + f(c.hb) + "</td><td>" + f(c.ha) + "</td></tr>" +
+      '<tr><td class="c">Low earners (control)</td><td>' + f(c.lb) + "</td><td>" + f(c.la) + "</td></tr></tbody></table>";
   }
   function drawScore() {
     var h = "", q = '<span class="hide">?</span>';
     if (step === 1) {
-      h += metric("Four averages: log weeks on benefits", table({ lb: KY.lb.m, la: KY.la.m, hb: KY.hb.m, ha: KY.ha.m }, 3));
+      h += metric("Four averages: log weeks out of work", table({ lb: KY.lb.m, la: KY.la.m, hb: KY.hb.m, ha: KY.ha.m }, 3));
       if (view === "four") {
         h += '<p class="note">Each average is thousands of injured workers. Predict first: did the raise keep high earners out longer? There are three ways to measure it. Which one would you trust?</p>';
       } else if (view === "a") {
-        h += metric("After − before, high earners only", '<span class="big">' + sgn(K.A, 2) + "</span>" +
+        h += metric("After − before, high earners only", '<span class="big">' + sgn(KS.A, 3) + "</span>" +
           eqn('<span class="t">high after ' + KY.ha.m.toFixed(3) + '</span> − <span class="t">high before ' + KY.hb.m.toFixed(3) + "</span>"));
-        h += '<p class="note">This mixes the raise with everything else that changed between before and after, for everyone. Think of a recession: it would stretch time off work for high and low earners alike.</p>';
+        h += '<p class="note">This mixes the raise with the trend: everything else that changed between before and after, for everyone. Think of a recession: it would stretch time off work for high and low earners alike.</p>';
       } else if (view === "b") {
-        h += metric("High − low, after only", '<span class="big">' + sgn(K.B, 2) + "</span>" +
+        h += metric("High − low, after only", '<span class="big">' + sgn(KS.B, 3) + "</span>" +
           eqn('<span class="t">high after ' + KY.ha.m.toFixed(3) + '</span> − <span class="c">low after ' + KY.la.m.toFixed(3) + "</span>"));
-        h += '<p class="note">This mixes the raise with how high earners differ from low earners anyway: different jobs, different injuries. They were already ' + sgn(K.gam, 2) + " higher before the raise. That gap between the groups is selection bias.</p>";
+        h += '<p class="note">This mixes the raise with the group gap: how high earners differ from low earners anyway (different jobs, different injuries). They were already ' +
+          fx(KS.gam, 3) + " higher before the raise (" + KY.hb.m.toFixed(3) + " − " + KY.lb.m.toFixed(3) + "). That group gap is selection bias. Take it out: " +
+          fx(KS.B, 3) + " − " + fx(KS.gam, 3) + " = " + fx(KS.dd, 3) + ".</p>";
       } else {
-        h += metric("Difference in differences: the estimated effect", '<span class="big">' + sgn(K.dd, 2) + "</span>" +
+        h += metric("Difference in differences: the estimated effect", '<span class="big">' + sgn(KS.dd, 3) + "</span>" +
           eqn('(<span class="t">' + KY.ha.m.toFixed(3) + " − " + KY.hb.m.toFixed(3) + '</span>) − (<span class="c">' + KY.la.m.toFixed(3) + " − " + KY.lb.m.toFixed(3) + "</span>)<br>= " +
-              '<span class="t">' + fx(K.A, 2) + '</span> − <span class="c">' + fx(K.eta, 2) + "</span>"));
-        h += metric("The regression", eqn("y = μ + γ·high + η·after + δ·high×after<br>δ = " + K.dd.toFixed(3) + " · robust SE " + K.se.toFixed(3) +
+              '<span class="t">' + fx(KS.A, 3) + '</span> − <span class="c">' + fx(KS.eta, 3) + "</span>"));
+        h += metric("The regression", eqn("y = μ + γ·high + η·after + δ·high×after + u<br>δ = " + K.dd.toFixed(3) + " · robust SE " + K.se.toFixed(3) +
           " · t = " + (K.dd / K.se).toFixed(1) + "<br>95% CI " + fx(K.dd - 1.96 * K.se, 2) + " to " + fx(K.dd + 1.96 * K.se, 2)));
-        h += metric("In percent", eqn("100 × " + K.dd.toFixed(2) + ": about " + Math.round(100 * K.dd) + "% more weeks on benefits"));
+        h += metric("In percent", eqn("100 × " + K.dd.toFixed(3) + ": about " + Math.round(100 * K.dd) + "% more weeks out of work"));
         h += '<p class="note">Low earners’ change stands in for how high earners would have changed without the raise. That’s the parallel trends assumption: it draws the dotted line.</p>';
       }
     } else if (step === 4) {
@@ -431,7 +441,7 @@ svg { width: 100%; height: auto; display: block; }
       if (build >= 4) {
         h += metric("The extra block is the difference in differences", eqn("(high after − high before) − (low after − low before)<br>= (" +
           fx(B.eta + B.dd, dg) + ") − (" + fx(B.eta, dg) + ") = " + fx(B.dd, dg)));
-        h += '<p class="note">The Greek letters are just names for the blocks: μ the base, γ the group gap, η the after bump, δ the extra block.' +
+        h += '<p class="note">The Greek letters are just names for the blocks: μ the base, γ the group gap, η the after bump (the common trend), δ the extra block (the ATT).' +
           (nums === "ky" ? " In Kentucky the after bump is tiny: low earners barely changed." : "") + "</p>";
       }
     } else {
@@ -448,7 +458,7 @@ svg { width: 100%; height: auto; display: block; }
         2: ["Made-up workers in a made-up state. Only high earners get the raise. Each draw is " + NW + " new workers in each group and period. Predict: where will the estimates pile up?",
             "Dashed: high earners without the raise, which we never see. Here their weeks would have risen just like low earners’ (+" + ETA + "). Trends are parallel, so the dotted line lands on the dashed one, on average, and the estimate is the true effect on high earners, the ATT."],
         3: ["Same state, but suppose high earners’ weeks off would have risen faster than low earners’ anyway (made up: their jobs got rougher). Where will the estimates pile up now?",
-            "Without the raise, high earners would have risen " + sgn(ETA + EXTRA, 0) + ", not " + sgn(ETA, 0) + ". Parallel trends fails, so the dotted line sits too low and the estimate picks up the extra " + EXTRA + ". More data won’t fix it: it’s bias, not luck."]
+            "Without the raise, high earners would have risen " + sgn(ETA + EXTRA, 0) + ", not " + sgn(ETA, 0) + ". Parallel trends fails, so the dotted line sits too low and the estimate picks up the extra " + EXTRA + ". Unlike sampling error, that bias doesn’t average out, and more data won’t fix it."]
       };
       h += '<p class="note">' + NOTES[step][god ? 1 : 0] + "</p>";
     }
@@ -503,7 +513,7 @@ svg { width: 100%; height: auto; display: block; }
   }
 
   var FOOT = {
-    1: "Data: Meyer, Viscusi and Durbin (1995), Kentucky, from the wooldridge R package (injury data): 5,626 injury claims, 2,394 from high earners and 3,232 from low earners. The maximum weekly benefit rose from $131 to $217 in 1980; low earners' benefits didn't change. Outcome: log of weeks on benefits. Robust (HC1) standard errors.",
+    1: "Data: Meyer, Viscusi and Durbin (1995), Kentucky, from the wooldridge R package (injury data): 5,626 injury claims, 2,394 from high earners and 3,232 from low earners. The maximum weekly benefit rose from $131 to $217 in 1980; low earners' benefits didn't change. Outcome: log of weeks out of work, measured as weeks on benefits. Robust (HC1) standard errors.",
     2: "Made-up data for teaching. Low earners average " + MU + " weeks before; high earners " + GAM + " more; everyone rises " + ETA + " after; the raise adds " + ATT + " weeks for high earners after. Each sample draws " + NW + " new workers per group and period (spread: " + SD + " weeks).",
     3: "Made-up data for teaching: the same state as step 2, except that without the raise high earners' weeks would have risen " + EXTRA + " more than low earners'.",
     4: "Kentucky blocks are the DiD regression's coefficients (the four cells exactly); the made-up blocks are step 2's true values."

@@ -143,7 +143,7 @@ svg { width: 100%; height: auto; display: block; }
         <button type="button" id="f-lin" aria-pressed="true">Straight lines</button>
         <button type="button" id="f-quad" aria-pressed="false">Curves</button>
         <span class="sep"></span>
-        <span class="ctl-label">Window</span>
+        <span class="ctl-label">Bandwidth</span>
         <button type="button" id="w-2" aria-pressed="true">Ages 19–23</button>
         <button type="button" id="w-1" aria-pressed="false">Ages 20–22</button>
       </div>
@@ -161,7 +161,7 @@ svg { width: 100%; height: auto; display: block; }
 
   <section class="hist" id="hist-wrap" hidden>
     <div class="row under">
-      <span class="label">Every sample so far: the same ages, new luck each time</span>
+      <span class="label">Every sample so far: the same ages, new noise each time</span>
       <button type="button" id="clear">Clear samples</button>
     </div>
     <svg id="hist" viewBox="0 0 1200 278" role="img" aria-label="Dot plot of the estimated jump from every sample"></svg>
@@ -177,8 +177,9 @@ svg { width: 100%; height: auto; display: block; }
   var $ = function (id) { return document.getElementById(id); };
 
   // Step 1: Carpenter and Dobkin (2009) via Angrist and Pischke's AEJfigs.dta. Deaths per 100,000 per year for 48
-  // age cells of about a month (the two cells right at 21.0 are missing in the file). [age, all, external, internal]
-  var CD = [[19.068,92.83,76.21,16.62],[19.151,95.1,76.77,18.33],[19.233,92.14,73.23,18.91],[19.315,88.43,72.33,16.1],[19.397,88.7,71.34,17.36],[19.479,90.19,72.32,17.87],[19.562,96.22,79.81,16.41],[19.644,89.62,73.64,15.98],[19.726,93.38,75.95,17.43],[19.808,90.86,72.57,18.29],[19.89,95.81,77.2,18.61],[19.973,94.16,75.72,18.44],[20.055,92.46,72.83,19.63],[20.137,98.25,77.36,20.88],[20.219,94.96,76.49,18.47],[20.301,93.39,74.5,18.88],[20.384,90.12,71.55,18.57],[20.466,92.41,73.04,19.36],[20.548,93.35,73.39,19.97],[20.63,92.23,72.81,19.42],[20.712,92.33,71.96,20.38],[20.795,92.67,73.15,19.52],[20.877,93.39,74.77,18.62],[20.959,94.27,74.07,20.2],[21.041,105.27,83.33,21.94],[21.123,101.07,79.94,21.12],[21.205,96.97,77.71,19.25],[21.288,102.83,81.32,21.51],[21.37,100.98,78.61,22.37],[21.452,101.24,80,21.23],[21.534,99.5,78.23,21.27],[21.616,95.2,73.11,22.09],[21.699,97.26,75.99,21.27],[21.781,98.93,79.47,19.45],[21.863,102.26,81.75,20.52],[21.945,96.83,74.74,22.09],[22.027,99.5,78.48,21.02],[22.11,96.07,72.67,23.4],[22.192,95.97,75.34,20.62],[22.274,98.61,75.48,23.13],[22.356,97.95,74.86,23.09],[22.438,97.41,73.04,24.37],[22.521,97.51,74.01,23.5],[22.603,95.56,72.74,22.82],[22.685,97.02,75.21,21.82],[22.767,99.37,75.02,24.35],[22.849,94.32,71.37,22.94],[22.932,97.4,73.16,24.24]];
+  // age cells of about a month (the two cells right at 21.0 are missing in the file). [age, all, external, internal],
+  // full precision (6 decimals), so the jumps match R: curves 9.548 (ages 19-23, all), 8.362 (ages 20-22, external).
+  var CD = [[19.068493,92.825401,76.207817,16.61759],[19.150684,95.100739,76.773056,18.327684],[19.232876,92.144295,73.233238,18.911053],[19.315069,88.427757,72.325981,16.10177],[19.397261,88.704941,71.341415,17.36352],[19.479452,90.191788,72.319679,17.872105],[19.561644,96.220306,79.805367,16.414942],[19.643835,89.615555,73.638466,15.977087],[19.726027,93.381699,75.948425,17.433271],[19.80822,90.857956,72.572556,18.2854],[19.890411,95.81015,77.202553,18.607599],[19.972603,94.158066,75.721786,18.436279],[20.054794,92.4646,72.830139,19.634459],[20.136986,98.245598,77.36174,20.88386],[20.219177,94.960403,76.487396,18.473003],[20.301371,93.385323,74.501839,18.883484],[20.383562,90.120918,71.553101,18.56782],[20.465754,92.406227,73.043091,19.363131],[20.547945,93.354485,73.385612,19.968874],[20.630136,92.228783,72.806122,19.422657],[20.712328,92.332245,71.955208,20.377037],[20.794521,92.667511,73.146378,19.521132],[20.876713,93.390198,74.766251,18.623945],[20.958904,94.269913,74.069221,20.200695],[21.041096,105.268349,83.330986,21.937366],[21.123287,101.066513,79.944664,21.121853],[21.205479,96.966522,77.713242,19.253281],[21.287672,102.826897,81.318581,21.508316],[21.369864,100.979431,78.613289,22.366144],[21.452055,101.236946,80.004173,21.232779],[21.534246,99.497597,78.227043,21.27055],[21.616438,95.201309,73.108009,22.093296],[21.698629,97.258247,75.990379,21.267872],[21.780823,98.928726,79.473793,19.454931],[21.863014,102.262207,81.746643,20.515566],[21.945206,96.833374,74.739555,22.093819],[22.027397,99.501968,78.477074,21.024887],[22.109589,96.072289,72.669044,23.40324],[22.19178,95.968208,75.343979,20.624224],[22.273973,98.610672,75.480759,23.129915],[22.356165,97.952469,74.860252,23.092215],[22.438356,97.411728,73.038818,24.37291],[22.520548,97.509476,74.012733,23.49674],[22.602739,95.562393,72.744514,22.817877],[22.684931,97.023064,75.207939,21.815123],[22.767124,99.374573,75.023979,24.350594],[22.849316,94.315308,71.371567,22.943741],[22.931507,97.397644,73.159325,24.238319]];
   var OUT = { all: { col: 1, name: "all causes", yr: [80, 110] }, ext: { col: 2, name: "external causes", yr: [60, 90] },
               "int": { col: 3, name: "internal causes", yr: [10, 40] } };
 
@@ -233,6 +234,9 @@ svg { width: 100%; height: auto; display: block; }
                                       return v.reduce(function (s, q, l) { return s + q * r.b[l]; }, 0); } };
   }
   function mean(a) { var s = 0; for (var q = 0; q < a.length; q++) s += a[q]; return s / a.length; }
+  // Compare everyone shows the two averages to 2 decimals, and the gap is taken from the shown averages, so the
+  // arithmetic on screen adds up (internal: 22.06 - 18.51 = 3.55, as in the videos and on the worksheet).
+  function r2(v) { return Math.round(v * 100) / 100; }
 
   // ---- state ----------------------------------------------------------------------------------------------------------
   var step = 1, outcome = "all", showCmp = false, showFit = false, quad = false, wide = true, god = false;
@@ -310,8 +314,8 @@ svg { width: 100%; height: auto; display: block; }
         el("line", { x1: sx(a0), x2: sx(21), y1: sy(m0), y2: sy(m0), "class": "avg-c" }, over);
         el("line", { x1: sx(21), x2: sx(a1), y1: sy(m1), y2: sy(m1), "class": "avg-t" }, over);
         // Labels sit in the margins: under-21 on the left edge of the plot, 21-and-over in the right margin.
-        el("text", { x: M.l + 8, y: sy(m0) - 12, "class": "lab", fill: "var(--ctrl)" }, labs, "avg " + m0.toFixed(1));
-        el("text", { x: W - M.r + 8, y: sy(m1) + 6, "class": "lab", fill: "var(--treat)" }, labs, "avg " + m1.toFixed(1));
+        el("text", { x: M.l + 8, y: sy(m0) - 12, "class": "lab", fill: "var(--ctrl)" }, labs, "avg " + m0.toFixed(2));
+        el("text", { x: W - M.r + 8, y: sy(m1) + 6, "class": "lab", fill: "var(--treat)" }, labs, "avg " + m1.toFixed(2));
         // Carry the under-21 average across (faint) so the gap shows as a bracket at the right edge.
         el("line", { x1: sx(21), x2: W - M.r - 10, y1: sy(m0), y2: sy(m0), "class": "avg-c", opacity: 0.45 }, over);
         bracket(W - M.r - 10, m0, m1, "br");
@@ -383,14 +387,16 @@ svg { width: 100%; height: auto; display: block; }
     if (step === 1) {
       var R = realData(), nm = OUT[outcome].name;
       var lo = R.ys.filter(function (_, i) { return R.ages[i] < 21; }), hi = R.ys.filter(function (_, i) { return R.ages[i] >= 21; });
-      var cmpTxt = eqn('<span class="t">21-and-over avg ' + mean(hi).toFixed(1) + '</span> − <span class="c">under-21 avg ' + mean(lo).toFixed(1) + "</span>");
-      if (showCmp) h += metric("Compare everyone", '<span class="big">' + sgn(mean(hi) - mean(lo), 1) + "</span>" + cmpTxt);
+      var mHi = r2(mean(hi)), mLo = r2(mean(lo)), gap = sgn(mHi - mLo, 2);
+      var cmpTxt = eqn('<span class="t">21-and-over avg ' + mHi.toFixed(2) + '</span> − <span class="c">under-21 avg ' + mLo.toFixed(2) + "</span>");
+      if (showCmp) h += metric("Compare everyone", '<span class="big">' + gap + "</span>" + cmpTxt);
       if (showFit) {
         var F = fitRD(R.ages, R.ys, quad), tt = F.delta / F.se;
         h += metric("Jump at 21: the RD estimate", '<span class="big">' + sgn(F.delta, 1) + "</span>" +
           eqn("robust SE " + F.se.toFixed(2) + " · t = " + f1(tt) + "<br>95% CI " + f1(F.delta - 1.96 * F.se) + " to " + f1(F.delta + 1.96 * F.se)));
-        h += metric("The regression", eqn((quad ? "a curve on each side" : "y = β₀ + δ·over21 + β₁(age − 21)") + "<br>" + F.n + " months, ages " + (wide ? "19–23" : "20–22")));
-        h += metric("Compare everyone, for contrast", '<span class="big mid">' + sgn(mean(hi) - mean(lo), 1) + "</span>" + cmpTxt);
+        h += metric("The regression", eqn((quad ? "a curve on each side"
+          : "y = β₀ + δD + β₁(x − c) + u<br>D = over21, x − c = age − 21<br>the same slope on each side") + "<br>" + F.n + " months, ages " + (wide ? "19–23" : "20–22")));
+        h += metric("Compare everyone, for contrast", '<span class="big mid">' + gap + "</span>" + cmpTxt);
       }
       var note;
       if (!showCmp && !showFit) note = "Carpenter and Dobkin's death rates from " + nm + ", for 48 months of age from 19 to 23. Each dot is one month of age. Blue: under 21. Red: 21 and over.";
@@ -412,9 +418,9 @@ svg { width: 100%; height: auto; display: block; }
       if (Rr.length > 1) h += metric("Averaged over " + Rr.length + " samples", eqn("estimate " + sgn(mean(Rr.map(function (r) { return r.est; })), 1)));
       var NOTES = {
         2: ["Made-up death rates for 48 months of age. Only one thing changes at 21: people can drink legally. Draw another sample: same ages, new noise.",
-            "Dashed lines are what we never see: deaths at each age without legal drinking (blue) and with it (red). The blue line runs smoothly through 21: that's continuity. So the jump at 21 is the effect of drinking at 21, the LATE. The effect is bigger at 19½ and smaller at 22½, and RD can't see either."],
+            "Dashed lines are what we never see: deaths at each age without legal drinking (blue) and with it (red). The blue line runs smoothly through 21: that's continuity. So the gap at 21 is the LATE, the effect of legal drinking right at 21. The effect is 10 at 19½ and 6 at 22½, and RD never sees either one."],
         3: ["Same ages, but suppose something else that raises deaths also starts at 21 (made up). Where will the estimates pile up now?",
-            "Now the blue line jumps at 21 too: without legal drinking, deaths would still jump by 4. Continuity fails, so the jump we see is the effect of drinking plus the other jump. More data won't fix it: it's bias, not luck."]
+            "Now the blue line jumps at 21 too: without legal drinking, deaths would still jump by 4. Continuity fails, so our estimate is the LATE of 8 plus a bias of 4. Unlike sampling error, the extra 4 doesn't average out, and more data won't fix it."]
       };
       h += '<p class="note">' + NOTES[step][god ? 1 : 0] + "</p>";
     }

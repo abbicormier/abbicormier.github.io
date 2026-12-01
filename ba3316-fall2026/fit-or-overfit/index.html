@@ -338,19 +338,19 @@ svg { width: 100%; height: auto; display: block; }
     h += metric("The curve", '<span class="big">degree ' + deg + "</span>" + '<span class="eqn">' + degWords(deg) + "</span>");
     if (step === 1) {
       h += metric("Training error: the 20 homes it fit", '<span class="big tr">' + miss(e.tr) + "</span>" +
-        '<span class="eqn">the typical miss (root mean squared error)</span>');
+        '<span class="eqn">the typical miss: the root mean squared error, or RMSE</span>');
       h += '<p class="note">' + (deg < 4
         ? "Predict: as the degree rises, what happens to the training error?"
-        : "The curve can bend to reach the homes it was fit to, so the training error keeps falling. Is it learning what size does to price, or chasing these 20 homes’ noise?") + "</p>";
+        : "The curve can bend to reach the homes it was fit to, so the training error keeps falling. Is it learning the CEF, or chasing noise within this one sample?") + "</p>";
     } else if (step === 2) {
       h += '<div class="pair">' +
         metric("Training error", '<span class="big tr">' + miss(e.tr) + "</span>") +
         metric("Test error", '<span class="big te">' + miss(e.te) + "</span>") + "</div>";
-      h += '<span class="eqn hide">test error: the typical miss on 200 new homes the curve never saw</span>';
+      h += '<span class="eqn hide">test error: the same RMSE, on the 200 new homes the curve never saw. Squared, it estimates the out-of-sample MSPE.</span>';
       var best = 1;
       for (var k = 2; k <= KMAX; k++) if (errs[k].te < errs[best].te) best = k;
       h += '<p class="note">' + (filled || Object.keys(visited).length >= KMAX
-        ? "Training error falls at every degree. Test error is lowest at degree " + best + " (" + miss(errs[best].te) + ") and climbs after it: the extra bends fit noise in the 20 homes, and new homes don’t share that noise."
+        ? "Training error keeps falling, but test error bottoms out at degree " + best + " (" + miss(errs[best].te) + ") and then climbs. That climb is overfitting: the extra bends fit noise in the 20 homes, and new homes don’t share that noise."
         : "Which degree predicts new homes best? Try a few degrees and watch both errors in the chart below.") + "</p>";
     } else {
       // The middle half of the predictions (25th to 75th percentile): one wild sample can't swamp it.
@@ -362,7 +362,7 @@ svg { width: 100%; height: auto; display: block; }
       h += metric("A " + PROBE_TXT + " sq ft home, this sample’s prediction", '<span class="big">' + money(predict(cur.fits[deg], PROBE)) + "</span>" +
         '<span class="eqn">the CEF (average price at this size) ' + money(truth(PROBE)) + "</span>");
       h += metric("Across " + samples.length + (samples.length === 1 ? " sample" : " samples"), '<span class="eqn">' +
-        (samples.length >= 4 ? "the middle half of the predictions runs<br>" + money(q1) + " to " + money(q3) + ", a spread of " + money(q3 - q1)
+        (samples.length >= 4 ? "the middle half of the predictions runs<br>" + money(q1) + " to " + money(q3) + ", a spread of " + money(Math.round(q3) - Math.round(q1))
                              : "draw a few more samples to see the spread") + "</span>");
       h += metric("Test error, this sample", '<span class="eqn">' + miss(rmse(cur.fits[deg], test)) + " typical miss on the 200 new homes</span>");
       h += '<p class="note">' + (samples.length < 4
@@ -379,7 +379,7 @@ svg { width: 100%; height: auto; display: block; }
     h += key('<span class="swatch line"></span>', "fitted curve");
     if (step === 3) h += key('<span class="swatch ghost"></span>', "curves from earlier samples");
     if (step === 3) h += key('<span class="swatch vmark"></span>', "the " + PROBE_TXT + " sq ft home");
-    if (showTruth) h += key('<span class="swatch dash"></span>', "the CEF: average price at each size (what we never see)");
+    if (showTruth) h += key('<span class="swatch dash"></span>', "the CEF: average price at each size (known here because we made the market up)");
     $("legend").innerHTML = h;
   }
 
