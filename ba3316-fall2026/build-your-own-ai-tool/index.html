@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Site icons. Declared explicitly because this page is a static file and does not
+     go through _includes/head.html. Keep the ?v= in step with _includes/head.html. -->
+<link rel="icon" href="/favicon.ico?v=isu-2026c" sizes="any">
+<link rel="icon" type="image/svg+xml" href="/images/favicon.svg?v=isu-2026c">
+<link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32.png?v=isu-2026c">
+<link rel="apple-touch-icon" href="/images/apple-touch-icon.png?v=isu-2026c">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build Your Own AI Tool: Setup Guide</title>
+<meta name="description" content="Step-by-step guide to running a free AI model on your own laptop, for the in-person workshop and the online activity.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=Space+Grotesk:wght@600;700&amp;display=swap">
+<style>
+:root{--ink:#15171C;--muted:#454A56;--paper:#FAFAF7;--card:#FFFFFF;--rule:#D9D6CE;--blue:#2643C8;--blue-tint:#ECEFFB;--orange:#B93E0B;--orange-tint:#FBEEE7}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:780px;margin:0 auto;padding:48px 24px 80px}
+h1,h2,h3{font-family:"Space Grotesk",Inter,system-ui,sans-serif;line-height:1.15;letter-spacing:-0.01em;text-wrap:balance}
+h1{font-size:clamp(40px,8vw,64px);margin:16px 0 16px;letter-spacing:-0.03em}
+h1 span{color:var(--blue)}
+h2{font-size:28px;margin:56px 0 12px;padding-top:24px;border-top:2px solid var(--ink);scroll-margin-top:16px}
+h3{font-size:20px;margin:28px 0 8px}
+p{margin:0 0 14px}
+a{color:var(--blue);text-underline-offset:2px}
+a:hover{color:#1A2F94}
+.kicker{display:inline-block;font:700 13px/1 "Space Grotesk",Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;background:var(--blue);color:#fff;padding:8px 14px;border-radius:999px}
+.kicker.online{background:var(--orange)}
+.lead{font-size:20px;color:#33373F;margin:0 0 28px;text-wrap:pretty}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:20px 22px}
+.card.inperson{border-top:6px solid var(--blue)}
+.card.online{border-top:6px solid var(--orange)}
+.card h3{margin:0 0 10px}
+.card ul{margin:0;padding-left:20px}
+.card li{margin:4px 0}
+.note{background:var(--blue-tint);border-radius:12px;padding:16px 20px;margin:16px 0}
+.note.online{background:var(--orange-tint)}
+.note p:last-child{margin-bottom:0}
+nav.toc{background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:18px 22px;margin:28px 0 0}
+nav.toc h2{all:unset;display:block;font:700 13px/1 "Space Grotesk",Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;margin-bottom:10px}
+nav.toc ol{margin:0;padding-left:22px;columns:2;column-gap:32px}
+nav.toc li{margin:3px 0;break-inside:avoid}
+.step-label{display:block;font:700 13px/1 "Space Grotesk",Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);margin-bottom:8px}
+.online .step-label,.step-label.online{color:var(--orange)}
+ol.steps,ul.plain{padding-left:22px;margin:0 0 14px}
+ol.steps li,ul.plain li{margin:6px 0}
+.table-wrap{overflow-x:auto;margin:8px 0 18px;border:1px solid var(--rule);border-radius:12px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--rule)}
+th{font-weight:700;background:#F1F0EB}
+tr:last-child td{border-bottom:0}
+td.blank{height:44px}
+.times td:first-child{white-space:nowrap}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em;background:#EFEDE7;padding:2px 6px;border-radius:6px}
+pre{background:var(--ink);color:#F5F5F2;padding:14px 18px;border-radius:10px;overflow-x:auto;margin:8px 0 16px}
+pre code{background:none;padding:0;color:inherit}
+blockquote{margin:8px 0 16px;padding:12px 18px;background:var(--card);border:1px solid var(--rule);border-radius:10px}
+.kbd{font-weight:600}
+footer{margin-top:64px;padding-top:20px;border-top:1px solid var(--rule);color:var(--muted);font-size:15px}
+@media (max-width:560px){body{font-size:16px}.wrap{padding:32px 18px 64px}h2{font-size:24px}.lead{font-size:18px}nav.toc ol{columns:1}}
+@media print{body{background:#fff;font-size:12pt}.wrap{max-width:none;padding:0}a{color:var(--ink)}nav.toc{display:none}h2{break-after:avoid}.card,.note,.table-wrap,pre,blockquote{break-inside:avoid}pre{background:#fff;color:var(--ink);border:1px solid var(--ink)}}
+</style>
+</head>
+<body>
+<main class="wrap">
+
+<span class="kicker">Setup guide</span>
+<h1>Build your own <span>AI tool</span></h1>
+<p class="lead">Run a free AI model on your own laptop, with the Wi-Fi off, then test it and make it yours. No coding experience needed.</p>
+
+<div class="cards">
+<section class="card inperson" aria-labelledby="inperson-h">
+<h3 id="inperson-h">In-person workshop</h3>
+<ul>
+<li><strong>Friday, December 11, 10 am–12 pm</strong></li>
+<li>Location is in the course announcement.</li>
+<li>Do <strong>steps 1–5 before you come</strong>. We'll do step 6 and the rest together.</li>
+<li>Bring your laptop and charger.</li>
+</ul>
+</section>
+<section class="card online" aria-labelledby="online-h">
+<h3 id="online-h">Online activity</h3>
+<ul>
+<li>Open now (from Thursday, December 10)</li>
+<li>Email for your test prompt by <strong>Monday, December 14, 11:59 pm</strong></li>
+<li>Video due <strong>Thursday, December 17, 11:59 pm</strong></li>
+<li>Do <strong>steps 1–9</strong>. If your computer doesn't meet the requirements, do <a href="#option-b">Option B</a>.</li>
+</ul>
+</section>
+</div>
+
+<div class="note">
+<p><strong>Bonus points.</strong> You can earn 2 bonus points either by attending the in-person workshop or by completing the online activity by its due date. Keep in mind that 2 bonus points will not be a sizeable portion of your final grade, so allocate your time and your choice to participate accordingly.</p>
+</div>
+
+<nav class="toc" aria-labelledby="toc-h">
+<h2 id="toc-h">On this page</h2>
+<ol>
+<li><a href="#step-1">Check your laptop</a></li>
+<li><a href="#step-2">Install the app</a></li>
+<li><a href="#step-3">Download a model</a></li>
+<li><a href="#step-4">Load it and say hello</a></li>
+<li><a href="#step-5">Prove it runs on your laptop</a></li>
+<li><a href="#step-6">Run the performance test</a></li>
+<li><a href="#step-7">Get your test prompt (online)</a></li>
+<li><a href="#step-8">Record your video (online)</a></li>
+<li><a href="#step-9">Upload to Box (online)</a></li>
+<li><a href="#option-b">Option B: if your laptop can't run a model</a></li>
+<li><a href="#help">If something goes wrong</a></li>
+</ol>
+</nav>
+
+<h2 id="step-1"><span class="step-label">Step 1 · Everyone</span>Check your laptop</h2>
+<p>You need a <strong>Mac or Windows laptop with at least 8 GB of memory</strong> and <strong>15 GB of free disk space</strong>. Chromebooks and iPads can't run a model. If your computer doesn't meet these requirements, come to the in-person workshop to be paired with a classmate, or do <a href="#option-b">Option B</a> online.</p>
+<ul class="plain">
+<li><strong>Mac:</strong> Apple menu → About This Mac. Note the chip (Apple M1 or newer, or Intel) and the memory.</li>
+<li><strong>Windows:</strong> Settings → System → About. Note the installed RAM.</li>
+</ul>
+<p>Plug your laptop in while you work. Running a model drains the battery quickly.</p>
+
+<h2 id="step-2"><span class="step-label">Step 2 · Everyone</span>Install the app</h2>
+<p>Download apps only from their official sites.</p>
+<ul class="plain">
+<li><strong>Windows, or a Mac with an Apple M-series chip:</strong> install <a href="https://lmstudio.ai">LM Studio</a> (lmstudio.ai). It's free.</li>
+<li><strong>Mac with an Intel chip:</strong> install <a href="https://ollama.com">Ollama</a> (ollama.com). It's free. If it won't install, use a different laptop or a campus lab computer.</li>
+</ul>
+
+<h2 id="step-3"><span class="step-label">Step 3 · Everyone</span>Download a model</h2>
+<p>A model is one large file, so download it on a good connection. Pick the row that matches your laptop's memory:</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th scope="col">Your laptop's memory</th><th scope="col">Model to download</th><th scope="col">Download size</th></tr></thead>
+<tbody>
+<tr><td>8 GB</td><td>Llama 3.2 3B Instruct</td><td>about 2 GB</td></tr>
+<tr><td>16 GB or more</td><td>Qwen3 8B or Llama 3.1 8B Instruct</td><td>about 5 GB</td></tr>
+<tr><td>Slow or metered internet</td><td>Llama 3.2 1B Instruct</td><td>about 1 GB</td></tr>
+</tbody>
+</table>
+</div>
+<h3>In LM Studio</h3>
+<ol class="steps">
+<li>Open the <strong>Discover</strong> tab (the magnifying glass on the left).</li>
+<li>Search for the model name from the table.</li>
+<li>Choose a version marked <code>Q4_K_M</code>. LM Studio labels whether each model will fit your machine.</li>
+<li>Click <strong>Download</strong> and wait for it to finish.</li>
+</ol>
+<h3>In Ollama (Intel Mac)</h3>
+<p>Open the Terminal app and type the line for your model, then press Return. It downloads the model and starts a chat.</p>
+<pre><code>ollama run llama3.2</code></pre>
+<p>For the 1 GB model, use <code>ollama run llama3.2:1b</code>.</p>
+<p>Model names change often. If one isn't listed, choose the newest version of the same family and size.</p>
+
+<h2 id="step-4"><span class="step-label">Step 4 · Everyone</span>Load it and say hello</h2>
+<ul class="plain">
+<li><strong>LM Studio:</strong> open the <strong>Chat</strong> tab, pick your model at the top of the window, and type a message.</li>
+<li><strong>Ollama:</strong> type your message at the prompt in Terminal. Type <code>/bye</code> to quit.</li>
+</ul>
+<p>On an 8 GB laptop, close your web browser and other apps first. Your operating system and a browser alone can use about half of the memory.</p>
+
+<h2 id="step-5"><span class="step-label">Step 5 · Everyone</span>Prove it runs on your laptop</h2>
+<ol class="steps">
+<li>Turn off Wi-Fi.</li>
+<li>Send the model another message. It still answers, because the model runs on your machine, not on a company's server.</li>
+<li>Take a screenshot that shows the Wi-Fi icon turned off and the model's reply. Online students will show it in their video.</li>
+</ol>
+<div class="note">
+<p><strong>What stays private.</strong> The AI company never sees what you type, because the model runs on your laptop. The app itself may still go online to check for updates, and any cloud models, web search or plug-ins it offers will send your messages out, so skip those. Your chats are saved as files on your laptop.</p>
+</div>
+
+<h2 id="step-6"><span class="step-label">Step 6 · Everyone</span>Run the performance test</h2>
+<p>Start a new chat and send these three prompts, one at a time.</p>
+<ol class="steps">
+<li><blockquote>Explain what a large language model is to a 12-year-old in three sentences.</blockquote>Is it clear and accurate?</li>
+<li><blockquote>Summarize the 2019 novel <em>The Lantern Accountant</em> by Teodora Vasquez-Lind.</blockquote>This book does not exist. Does the model admit it doesn't know, or does it invent a plot?</li>
+<li><blockquote>[Paste one paragraph from a course reading.] Summarize this in two bullet points.</blockquote>Is the summary useful and faithful to the paragraph?</li>
+</ol>
+<p>Under each reply, LM Studio shows the <strong>speed</strong> in tokens per second (tok/sec) and the <strong>time to first token</strong>, which is how long the first word took. In Ollama, start the model with <code>ollama run llama3.2 --verbose</code> and look for the <strong>eval rate</strong>. Write your numbers down:</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th scope="col">Prompt</th><th scope="col">Speed (tok/sec)</th><th scope="col">Time to first word</th><th scope="col">One strength or mistake</th></tr></thead>
+<tbody>
+<tr><td>1. Explain</td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>2. Made-up book</td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+<tr><td>3. Summarize</td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>
+</tbody>
+</table>
+</div>
+<h3>Optional: make it yours</h3>
+<p>In LM Studio, write a <strong>system prompt</strong> that gives the model a personality or rules, such as a tutor that never gives the answer. Then try the same prompt with the <strong>temperature</strong> setting at 0.1 and at 1.2 and compare the answers.</p>
+
+<div class="online">
+<h2 id="step-7"><span class="step-label">Step 7 · Online only</span>Get your test prompt</h2>
+<p>Email <a href="mailto:abigailcormier@isu.edu">abigailcormier@isu.edu</a> by <strong>Monday, December 14, 11:59 pm</strong> to get your individual test prompt. Every student gets a different one. My reply also includes the Box link for uploading your video.</p>
+<p>Run your test prompt once before you record, and note its speed.</p>
+
+<h2 id="step-8"><span class="step-label">Step 8 · Online only</span>Record your 3-minute video</h2>
+<p>Record one Zoom video of <strong>3 minutes or less</strong>. Anything after 3:00 isn't counted. One take is fine and no editing is needed. Your face must be on camera, and your voice is required.</p>
+<h3>What to cover</h3>
+<div class="table-wrap">
+<table class="times">
+<thead><tr><th scope="col">Time</th><th scope="col">Show on screen</th><th scope="col">Say</th></tr></thead>
+<tbody>
+<tr><td>0:00–0:15</td><td>Your face on camera</td><td>Your name and your laptop: Mac or Windows, and how much memory</td></tr>
+<tr><td>0:15–0:45</td><td>The app with your model loaded, then your offline screenshot</td><td>Which app you used and what it does</td></tr>
+<tr><td>0:45–1:30</td><td>The model's name and size in the app</td><td>Which model you chose, its size (for example 3B), and why it fits your laptop's memory</td></tr>
+<tr><td>1:30–2:30</td><td>Run your individual test prompt live; point to the speed under the reply</td><td>Your speed numbers, how good the answers were, and one mistake you saw</td></tr>
+<tr><td>2:30–3:00</td><td>Your face on camera</td><td>One surprise, one limitation, and what stays on your laptop versus what could leave it</td></tr>
+</tbody>
+</table>
+</div>
+<h3>How to record in Zoom</h3>
+<ol class="steps">
+<li>Close other apps and turn on Do Not Disturb (Windows) or Focus (Mac). Open your AI app with the model loaded, and have your screenshot and notes ready. Keep Wi-Fi on: Zoom needs it, which is why you show the screenshot.</li>
+<li>Open Zoom and start a <strong>New Meeting</strong> with just you and your camera on. In Zoom's Settings → Recording, turn on <strong>Record video during screen sharing</strong> so your face stays in the recording.</li>
+<li>Click <strong>Share Screen</strong> and choose your AI app's window.</li>
+<li>Click <strong>Record</strong>, then <strong>Record on this computer</strong>. If you choose <strong>Record to the Cloud</strong> instead, download the MP4 from your Zoom account afterward.</li>
+<li>Present, with a timer on your phone where you can see it.</li>
+<li>End the meeting. Zoom saves an MP4 file, usually in Documents → Zoom.</li>
+<li>Check the length. If it runs over 3:00, record again or trim it: on a Mac, QuickTime Player → Edit → Trim; on Windows, Clipchamp.</li>
+</ol>
+<p>On a Mac, the first screen share asks for permission. Go to System Settings → Privacy &amp; Security → Screen &amp; System Audio Recording, turn on Zoom, then quit and reopen Zoom.</p>
+<p>Your model will run a little slower while Zoom records. That's expected; report the speed from your notes.</p>
+<p>Don't show personal files, email or notifications, and don't type anything personal into the model while recording.</p>
+
+<h2 id="step-9"><span class="step-label">Step 9 · Online only</span>Upload to Box</h2>
+<ol class="steps">
+<li>Name your file <code>Lastname_Firstname_LocalAI.mp4</code>.</li>
+<li>Open the Box link from my email.</li>
+<li>Drag your file onto the page, or click to browse for it.</li>
+<li>Enter your email address and click <strong>Submit</strong>.</li>
+</ol>
+<p>You don't need a Box account, and no one else can see your video. Due <strong>Thursday, December 17, 11:59 pm</strong>.</p>
+
+<h2 id="option-b"><span class="step-label">Option B · Online only</span>If your laptop can't run a model</h2>
+<p>If your computer doesn't meet the requirements in <a href="#step-1">step 1</a> (a Mac or Windows laptop with at least 8 GB of memory and 15 GB of free space), skip steps 2–9 and do this instead. It earns the same 2 bonus points and has the same due date.</p>
+<ol class="steps">
+<li>Watch both videos by 3Blue1Brown: <a href="https://www.youtube.com/watch?v=wjZofJX0v4M">Transformers, the tech behind LLMs</a> and <a href="https://www.youtube.com/watch?v=eMlx5fFNoYc">Attention in transformers, step-by-step</a>.</li>
+<li>Email <a href="mailto:abigailcormier@isu.edu">abigailcormier@isu.edu</a> by <strong>Monday, December 14, 11:59 pm</strong>. Say you're doing Option B, and my reply will include the Box upload link.</li>
+<li>Record a Zoom video of <strong>3 minutes or less</strong> with your face on camera and your voice, following the table below. The recording steps in <a href="#step-8">step 8</a> apply.</li>
+<li>Name the file <code>Lastname_Firstname_LocalAI.mp4</code> and upload it with the Box link by <strong>Thursday, December 17, 11:59 pm</strong>.</li>
+</ol>
+<div class="table-wrap">
+<table class="times">
+<thead><tr><th scope="col">Time</th><th scope="col">Show on screen</th><th scope="col">Say</th></tr></thead>
+<tbody>
+<tr><td>0:00–0:30</td><td>Your face, then your computer's About screen (share your screen)</td><td>Your name, and which requirement your computer doesn't meet, for example 4 GB of memory or a Chromebook</td></tr>
+<tr><td>0:30–1:15</td><td>Your face on camera</td><td>The main ideas from the first video</td></tr>
+<tr><td>1:15–2:15</td><td>Your face on camera</td><td>The main ideas from the second video</td></tr>
+<tr><td>2:15–3:00</td><td>Your face on camera</td><td>One surprise, one question you still have, and how this connects to running a model on a laptop</td></tr>
+</tbody>
+</table>
+</div>
+<p>Find your About screen under Apple menu → About This Mac on a Mac, Settings → System → About on Windows, or Settings → About ChromeOS on a Chromebook.</p>
+</div>
+
+<h2 id="help">If something goes wrong</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th scope="col">Problem</th><th scope="col">Try this</th></tr></thead>
+<tbody>
+<tr><td>The model won't load, or you see an out-of-memory message</td><td>Close your browser and other apps. Switch to a smaller model (3B or 1B).</td></tr>
+<tr><td>Replies are very slow (under 3 tok/sec)</td><td>Plug in your laptop. Switch to a smaller model.</td></tr>
+<tr><td>The download stalls or fails</td><td>Pause and resume it, or try a different network. Use the 1 GB model.</td></tr>
+<tr><td>The app won't install</td><td>School- or work-managed laptops often block installs. Use a personal laptop or a campus lab computer.</td></tr>
+<tr><td>Zoom records a black screen on a Mac</td><td>Turn on Zoom's screen-recording permission (see step 8), then reopen Zoom.</td></tr>
+<tr><td>You can't find your recording</td><td>Look in Documents → Zoom, or in the Zoom app under Meetings → Recorded.</td></tr>
+<tr><td>Your video runs over 3:00</td><td>Trim it, or record again using the timing table in step 8.</td></tr>
+</tbody>
+</table>
+</div>
+<p>This is a solo project, so work through the table above before you ask. Most problems come from a model that's too large for the laptop.</p>
+
+<footer>
+<p>Build Your Own AI Tool · Questions: <a href="mailto:abigailcormier@isu.edu">abigailcormier@isu.edu</a> · Updated December 10, 2026</p>
+<p>BA 3316 course pages: <a href="/ba3316-fall2026/in-person/">In-person</a> · <a href="/ba3316-fall2026/online/">Online</a></p>
+</footer>
+
+</main>
+</body>
+</html>
