@@ -109,6 +109,7 @@ footer{margin-top:64px;padding-top:20px;border-top:1px solid var(--rule);color:v
 <li><a href="#step-4">Load it and say hello</a></li>
 <li><a href="#step-5">Prove it runs on your laptop</a></li>
 <li><a href="#step-6">Run the performance test</a></li>
+<li><a href="#ollama">Ollama directions (8 GB and older laptops)</a></li>
 <li><a href="#step-7">Get your test prompt (online)</a></li>
 <li><a href="#step-8">Record your video (online)</a></li>
 <li><a href="#step-9">Upload to Box (online)</a></li>
@@ -129,9 +130,10 @@ footer{margin-top:64px;padding-top:20px;border-top:1px solid var(--rule);color:v
 <h2 id="step-2"><span class="step-label">Step 2 · Everyone</span>Install the app</h2>
 <p>Download apps only from their official sites.</p>
 <ul class="plain">
-<li><strong>Windows, or a Mac with an Apple M-series chip:</strong> install <a href="https://lmstudio.ai">LM Studio</a> (lmstudio.ai). It's free.</li>
-<li><strong>Mac with an Intel chip:</strong> install <a href="https://ollama.com">Ollama</a> (ollama.com). It's free. If it won't install, use a different laptop or a campus lab computer.</li>
+<li><strong>Windows, or a Mac with an Apple M-series chip, with 16 GB of memory or more:</strong> install <a href="https://lmstudio.ai">LM Studio</a> (lmstudio.ai). It's free.</li>
+<li><strong>8 GB of memory, an Intel Mac, a Surface Pro X, or an older Windows PC:</strong> use <a href="https://ollama.com">Ollama</a> (ollama.com) instead. It's free and lighter on memory. Follow the <a href="#ollama">Ollama directions</a> for steps 2–6.</li>
 </ul>
+<p>If LM Studio won't load a model or shows an error such as "exited before becoming healthy," switch to Ollama. If LM Studio already works on your 8 GB laptop, keep using it.</p>
 
 <h2 id="step-3"><span class="step-label">Step 3 · Everyone</span>Download a model</h2>
 <p>A model is one large file, so download it on a good connection. Pick the row that matches your laptop's memory:</p>
@@ -152,16 +154,14 @@ footer{margin-top:64px;padding-top:20px;border-top:1px solid var(--rule);color:v
 <li>Choose a version marked <code>Q4_K_M</code>. LM Studio labels whether each model will fit your machine.</li>
 <li>Click <strong>Download</strong> and wait for it to finish.</li>
 </ol>
-<h3>In Ollama (Intel Mac)</h3>
-<p>Open the Terminal app and type the line for your model, then press Return. It downloads the model and starts a chat.</p>
-<pre><code>ollama run llama3.2</code></pre>
-<p>For the 1 GB model, use <code>ollama run llama3.2:1b</code>.</p>
+<h3>In Ollama</h3>
+<p>Follow part 3 of the <a href="#ollama">Ollama directions</a>.</p>
 <p>Model names change often. If one isn't listed, choose the newest version of the same family and size.</p>
 
 <h2 id="step-4"><span class="step-label">Step 4 · Everyone</span>Load it and say hello</h2>
 <ul class="plain">
 <li><strong>LM Studio:</strong> open the <strong>Chat</strong> tab, pick your model at the top of the window, and type a message.</li>
-<li><strong>Ollama:</strong> type your message at the prompt in Terminal. Type <code>/bye</code> to quit.</li>
+<li><strong>Ollama:</strong> follow part 4 of the <a href="#ollama">Ollama directions</a>.</li>
 </ul>
 <p>On an 8 GB laptop, close your web browser and other apps first. Your operating system and a browser alone can use about half of the memory.</p>
 
@@ -182,7 +182,7 @@ footer{margin-top:64px;padding-top:20px;border-top:1px solid var(--rule);color:v
 <li><blockquote>Summarize the 2019 novel <em>The Lantern Accountant</em> by Teodora Vasquez-Lind.</blockquote>This book does not exist. Does the model admit it doesn't know, or does it invent a plot?</li>
 <li><blockquote>[Paste one paragraph from a course reading.] Summarize this in two bullet points.</blockquote>Is the summary useful and faithful to the paragraph?</li>
 </ol>
-<p>Under each reply, LM Studio shows the <strong>speed</strong> in tokens per second (tok/sec) and the <strong>time to first token</strong>, which is how long the first word took. In Ollama, start the model with <code>ollama run llama3.2 --verbose</code> and look for the <strong>eval rate</strong>. Write your numbers down:</p>
+<p>Under each reply, LM Studio shows the <strong>speed</strong> in tokens per second (tok/sec) and the <strong>time to first token</strong>, which is how long the first word took. In Ollama, follow part 6 of the <a href="#ollama">Ollama directions</a>. Write your numbers down:</p>
 <div class="table-wrap">
 <table>
 <thead><tr><th scope="col">Prompt</th><th scope="col">Speed (tok/sec)</th><th scope="col">Time to first word</th><th scope="col">One strength or mistake</th></tr></thead>
@@ -194,7 +194,59 @@ footer{margin-top:64px;padding-top:20px;border-top:1px solid var(--rule);color:v
 </table>
 </div>
 <h3>Optional: make it yours</h3>
-<p>In LM Studio, write a <strong>system prompt</strong> that gives the model a personality or rules, such as a tutor that never gives the answer. Then try the same prompt with the <strong>temperature</strong> setting at 0.1 and at 1.2 and compare the answers.</p>
+<p>In LM Studio, write a <strong>system prompt</strong> that gives the model a personality or rules, such as a tutor that never gives the answer. Then try the same prompt with the <strong>temperature</strong> setting at 0.1 and at 1.2 and compare the answers. In Ollama, see part 6 of the <a href="#ollama">Ollama directions</a>.</p>
+
+<h2 id="ollama"><span class="step-label">Steps 2–6 · 8 GB and older laptops</span>Ollama directions</h2>
+<p>Use these steps instead of LM Studio for steps 2–6. They were tested on an 8 GB Intel MacBook Pro, where the class model ran with the Wi-Fi off at about 9–10 tokens per second, with memory to spare.</p>
+<p><strong>You need:</strong> a Mac with macOS 14 Sonoma or newer (Apple menu → About This Mac), or Windows 10 (version 22H2) or Windows 11, including a Surface Pro X. You also need about 6 GB of free space and your laptop's own password. School- or work-managed laptops often block installs.</p>
+
+<h3>2. Install Ollama</h3>
+<ul class="plain">
+<li><strong>Mac:</strong> open Terminal (press ⌘ Space, type <span class="kbd">Terminal</span>, press Return). Paste this line and press Return:
+<pre><code>curl -fsSL https://ollama.com/install.sh | sh</code></pre>
+When it asks for your password, type your Mac's login password and press Return. Nothing appears while you type; that's normal. Or download Ollama from <a href="https://ollama.com/download">ollama.com/download</a>, drag it into Applications, open it, and let it install its command-line tool.</li>
+<li><strong>Windows, including Surface Pro X:</strong> download <strong>OllamaSetup.exe</strong> from <a href="https://ollama.com/download">ollama.com/download</a> (about 2 GB), open it and click <strong>Install</strong>. You don't need an administrator account.</li>
+</ul>
+
+<h3>3. Turn off cloud features and download the model</h3>
+<ol class="steps">
+<li>Open the <strong>Ollama</strong> app (Applications on a Mac, the Start menu on Windows) and click <strong>Settings</strong>.</li>
+<li>Turn <strong>Cloud</strong> off: cloud models and web search send your messages off your laptop. Leave <strong>Expose Ollama to the network</strong> off and <strong>Context length</strong> at 4k.</li>
+<li>Open Terminal (Mac) or PowerShell (Windows: Start menu, type <span class="kbd">PowerShell</span>). Type this and press Return or Enter to download the class model (2 GB):
+<pre><code>ollama pull llama3.2:3b</code></pre>
+On slow internet or a slow laptop, download the lighter model (0.8 GB) instead:
+<pre><code>ollama pull llama3.2:1b-instruct-q4_K_M</code></pre>
+Type the long name exactly. Plain <code>llama3.2:1b</code> downloads a bigger 1.3 GB version.</li>
+</ol>
+
+<h3>4. Say hello</h3>
+<ul class="plain">
+<li><strong>In the Ollama app:</strong> before you type, click the model menu next to the message box and choose <strong>llama3.2:3b</strong> (or the 1B model). The app may start on a model you haven't downloaded. Models with a download arrow aren't on your laptop yet, and some are too big for 8 GB.</li>
+<li><strong>In Terminal or PowerShell:</strong> type <code>ollama run llama3.2:3b</code>, then your message. Type <code>/bye</code> to quit.</li>
+</ul>
+<p>Close your web browser and other apps first.</p>
+
+<h3>5. Prove it runs on your laptop</h3>
+<p>Do <a href="#step-5">step 5</a> in the app or in Terminal: turn off Wi-Fi, send a message, and take a screenshot.</p>
+
+<h3>6. Run the performance test</h3>
+<p>The Ollama app doesn't show speed, so use Terminal or PowerShell:</p>
+<pre><code>ollama run llama3.2:3b --verbose</code></pre>
+<p>Send the three prompts from <a href="#step-6">step 6</a> one at a time. Under each reply, write down the <strong>eval rate</strong> (the speed in tokens per second) and the <strong>prompt eval duration</strong> (about how long it took to start answering). Online students: share this window in your video and run your test prompt here.</p>
+<p>To make it yours, type <code>/set system You are a tutor who never gives the answer.</code> and press Return before your next message. To change the temperature, type <code>/set parameter temperature 1.2</code> or <code>0.1</code>.</p>
+
+<h3>What to expect on an 8 GB laptop</h3>
+<div class="table-wrap">
+<table>
+<thead><tr><th scope="col">Model</th><th scope="col">Speed on the test Mac</th><th scope="col">Memory used</th></tr></thead>
+<tbody>
+<tr><td>Llama 3.2 3B (class model)</td><td>9–10 tok/sec</td><td>2.6 GB</td></tr>
+<tr><td>Llama 3.2 1B (lighter)</td><td>about 24 tok/sec</td><td>1.0 GB</td></tr>
+</tbody>
+</table>
+</div>
+<p>Your laptop's speed will differ. Small models make mistakes, especially with arithmetic, so check their answers. Use one model at a time: each unloads on its own after 5 minutes, or right away with <code>ollama stop llama3.2:3b</code>.</p>
+<p>Online students: continue with <a href="#step-7">step 7</a>.</p>
 
 <div class="online">
 <h2 id="step-7"><span class="step-label">Step 7 · Online only</span>Get your test prompt</h2>
@@ -271,6 +323,9 @@ footer{margin-top:64px;padding-top:20px;border-top:1px solid var(--rule);color:v
 <thead><tr><th scope="col">Problem</th><th scope="col">Try this</th></tr></thead>
 <tbody>
 <tr><td>The model won't load, or you see an out-of-memory message</td><td>Close your browser and other apps. Switch to a smaller model (3B or 1B).</td></tr>
+<tr><td>LM Studio says the engine "exited before becoming healthy," or keeps failing on an 8 GB laptop</td><td>Switch to Ollama and follow the <a href="#ollama">Ollama directions</a>.</td></tr>
+<tr><td>Ollama says it could not connect</td><td>Open the Ollama app (Applications on a Mac, the Start menu on Windows), then try again.</td></tr>
+<tr><td>Terminal says <code>command not found: ollama</code></td><td>Quit Terminal and open it again. If that doesn't help, run the Mac install line in the <a href="#ollama">Ollama directions</a> again.</td></tr>
 <tr><td>Replies are very slow (under 3 tok/sec)</td><td>Plug in your laptop. Switch to a smaller model.</td></tr>
 <tr><td>The download stalls or fails</td><td>Pause and resume it, or try a different network. Use the 1 GB model.</td></tr>
 <tr><td>The app won't install</td><td>School- or work-managed laptops often block installs. Use a personal laptop or a campus lab computer.</td></tr>
@@ -283,7 +338,7 @@ footer{margin-top:64px;padding-top:20px;border-top:1px solid var(--rule);color:v
 <p>This is a solo project, so work through the table above before you ask. Most problems come from a model that's too large for the laptop.</p>
 
 <footer>
-<p>Build Your Own AI Tool · Questions: <a href="mailto:abigailcormier@isu.edu">abigailcormier@isu.edu</a> · Updated December 10, 2026</p>
+<p>Build Your Own AI Tool · Questions: <a href="mailto:abigailcormier@isu.edu">abigailcormier@isu.edu</a> · Updated December 14, 2026</p>
 <p>BA 3316 course pages: <a href="/ba3316-fall2026/in-person/">In-person</a> · <a href="/ba3316-fall2026/online/">Online</a></p>
 </footer>
 
