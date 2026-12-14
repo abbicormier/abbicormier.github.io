@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Graph Generator Tests</title>
+<style>
+  body { font-family: monospace; margin: 20px; }
+  .fail { color: #c0392b; font-weight: bold; }
+  .pass { color: #1e8449; }
+  #renders > svg { width: 400px; border: 1px solid #ddd; margin: 4px; }
+  .app-frame { position: absolute; left: -5000px; top: 0; height: 900px; border: 0; }
+</style>
+</head>
+<body>
+<h1 id="summary">Running...</h1>
+<div id="results"></div>
+<div id="renders"></div>
+
+<script src="../engine.js"></script>
+<script src="../registry.js"></script>
+<script src="../types/demand-supply.js"></script>
+<script src="../types/equilibrium.js"></script>
+<script src="../types/consumer-choice.js"></script>
+<script src="../types/elasticity.js"></script>
+<script src="../types/welfare.js"></script>
+<script src="../types/government.js"></script>
+<script src="../types/externalities.js"></script>
+<script src="../types/trade.js"></script>
+<script src="../types/labor.js"></script>
+<script src="../types/costs-competition.js"></script>
+<script src="../types/market-power.js"></script>
+<script src="../types/price-discrimination.js"></script>
+<script src="../types/worksheets.js"></script>
+<script src="../layout-tests.js"></script>
+<script src="core-tests.js"></script>
+<script src="page-tests.js"></script>
+<script>
+const results = [...runCoreTests(), ...GraphTypes.runEconTests(), ...runCheckerTests(), ...LayoutChecks.runRegistered(document.getElementById('renders'), true)];
+
+function show(done) {
+  const failed = results.filter(r => r.failures.length);
+  const count = `${results.length - failed.length}/${results.length} passed`;
+  document.getElementById('summary').textContent = done ? count : `Running... ${count} so far`;
+  // Failures first, so they aren't lost below a long list of passes
+  document.getElementById('results').innerHTML = [...failed, ...results.filter(r => !r.failures.length)].map(r => {
+    const line = `${r.type}: ${r.name}${r.failures.length ? ' -- ' + r.failures.join('; ') : ''}`;
+    return `<div class="${r.failures.length ? 'fail' : 'pass'}">${line.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</div>`;
+  }).join('');
+}
+
+window.testResults = results;
+show(false);
+runPageTests(result => { results.push(result); show(false); }).then(() => {
+  show(true);
+  window.testsDone = true;
+});
+</script>
+</body>
+</html>
