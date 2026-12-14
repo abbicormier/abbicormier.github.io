@@ -112,6 +112,7 @@ footer{margin-top:64px;padding-top:20px;border-top:1px solid var(--rule);color:v
 <li><a href="#step-5">Prove it runs on your laptop</a></li>
 <li><a href="#step-6">Run the performance test</a></li>
 <li><a href="#ollama">Ollama directions (8 GB and older laptops)</a></li>
+<li><a href="#terminal">New to Terminal or PowerShell?</a></li>
 <li><a href="#step-7">Get your test prompt (online)</a></li>
 <li><a href="#step-8">Record your video (online)</a></li>
 <li><a href="#step-9">Upload to Box (online)</a></li>
@@ -133,7 +134,7 @@ footer{margin-top:64px;padding-top:20px;border-top:1px solid var(--rule);color:v
 <p>Download apps only from their official sites.</p>
 <ul class="plain">
 <li><strong>Windows, or a Mac with an Apple M-series chip, with 16 GB of memory or more:</strong> install <a href="https://lmstudio.ai">LM Studio</a> (lmstudio.ai). It's free.</li>
-<li><strong>8 GB of memory, an Intel Mac, a Surface Pro X, or an older Windows PC:</strong> use <a href="https://ollama.com">Ollama</a> (ollama.com) instead. It's free and lighter on memory. Follow the <a href="#ollama">Ollama directions</a> for steps 2–6.</li>
+<li><strong>8 GB of memory, an Intel Mac, a Surface Pro X, or an older Windows PC:</strong> use <a href="https://ollama.com">Ollama</a> (ollama.com) instead. It's free and lighter on memory. Follow the <a href="#ollama">Ollama directions</a> for steps 2–6. They use Terminal or PowerShell; if you've never opened either, read <a href="#terminal">this short explainer</a> first.</li>
 </ul>
 <p>If LM Studio won't load a model or shows an error such as "exited before becoming healthy," switch to Ollama. If LM Studio already works on your 8 GB laptop, keep using it.</p>
 
@@ -201,6 +202,40 @@ footer{margin-top:64px;padding-top:20px;border-top:1px solid var(--rule);color:v
 <h2 id="ollama"><span class="step-label">Steps 2–6 · 8 GB and older laptops</span>Ollama directions</h2>
 <p>Use these steps instead of LM Studio for steps 2–6. They were tested on an 8 GB Intel MacBook Pro, where the class model ran with the Wi-Fi off at about 9–10 tokens per second, with memory to spare.</p>
 <p><strong>You need:</strong> a Mac with macOS 14 Sonoma or newer (Apple menu → About This Mac), or Windows 10 (version 22H2) or Windows 11, including a Surface Pro X. You also need about 6 GB of free space and your laptop's own password. School- or work-managed laptops often block installs.</p>
+
+<h3 id="terminal">New to Terminal or PowerShell? Start here</h3>
+<p>Most people never open these, so here's what you need to know. <strong>Terminal</strong> (Mac) and <strong>PowerShell</strong> (Windows) are windows where you give your computer instructions by typing instead of clicking. Each instruction is called a <strong>command</strong>. Developers use them every day, and most AI tools run this way behind the scenes.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th scope="col">To</th><th scope="col">Do this</th></tr></thead>
+<tbody>
+<tr><td>Open it</td><td><strong>Mac:</strong> press ⌘ Space, type <span class="kbd">Terminal</span>, press Return. <strong>Windows:</strong> open the Start menu, type <span class="kbd">PowerShell</span>, press Enter.</td></tr>
+<tr><td>Tell it's ready</td><td>The last line ends in <code>%</code> on a Mac or <code>&gt;</code> on Windows. That's the <strong>prompt</strong>: the computer is waiting for you.</td></tr>
+<tr><td>Run a command</td><td>Paste it (⌘V on a Mac, Ctrl+V on Windows) and press Return or Enter. Wait for the prompt to come back before you run the next one.</td></tr>
+<tr><td>Stop something</td><td>Press Control-C. On a Mac it's the <strong>Control</strong> key, not ⌘. To leave an Ollama chat, type <code>/bye</code>.</td></tr>
+<tr><td>Run it again</td><td>Press the up arrow to bring back your last command, then press Return.</td></tr>
+<tr><td>Type a password</td><td>Nothing appears as you type, not even dots. That's normal: type it and press Return.</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Reading a command.</strong> A command reads like a short sentence: the program, what to do, and what to do it to. <code>ollama pull llama3.2:3b</code> means "Ollama, download the model named llama3.2:3b." The Mac install line works the same way: <code>curl</code> downloads Ollama's install script from ollama.com, and <code>| sh</code> hands that script to your Mac to run.</p>
+<p><strong>What's happening behind the scenes.</strong> Once it's installed, Ollama runs quietly in the background as a small server on your own laptop. Terminal, PowerShell and the Ollama app's chat window are just different ways of talking to it. That's why "could not connect" means the Ollama app isn't running. Your models are saved as large files in a hidden folder named <code>.ollama</code> in your home folder.</p>
+<div class="table-wrap">
+<table>
+<thead><tr><th scope="col">Command</th><th scope="col">What it does</th></tr></thead>
+<tbody>
+<tr><td><code>ollama pull</code> <em>name</em></td><td>Downloads a model</td></tr>
+<tr><td><code>ollama run</code> <em>name</em></td><td>Starts a chat with it (<code>/bye</code> to quit)</td></tr>
+<tr><td><code>ollama list</code></td><td>Shows the models on your laptop and their sizes</td></tr>
+<tr><td><code>ollama ps</code></td><td>Shows the model loaded right now and how much memory it uses</td></tr>
+<tr><td><code>ollama stop</code> <em>name</em></td><td>Unloads it to free memory</td></tr>
+<tr><td><code>ollama rm</code> <em>name</em></td><td>Deletes it to free disk space</td></tr>
+</tbody>
+</table>
+</div>
+<div class="note">
+<p><strong>Paste only commands you trust.</strong> A command can do anything you can do on your laptop, including deleting files. Run commands only from this guide or an app's official site, and read them before you press Return. When an install asks for your password, it's asking permission to put the app where all apps live.</p>
+</div>
 
 <h3>2. Install Ollama</h3>
 <ul class="plain">
